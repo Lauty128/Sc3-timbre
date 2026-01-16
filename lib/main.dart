@@ -1,7 +1,10 @@
 // Dependencias
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 // Pantallas
 import 'screens/inicio.screen.dart';
+import 'screens/login.screen.dart';
 
 void main() {
   runApp(const TimbreApp());
@@ -15,7 +18,46 @@ class TimbreApp extends StatelessWidget {
     return MaterialApp(
       title: 'Timbre App',
       theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.blue),
-      home: const HomeScreen(),
+      home: const SessionValidator(),
+      debugShowCheckedModeBanner: false,
     );
+  }
+}
+
+/// ==========================
+/// VALIDADOR DE SESIÓN
+/// ==========================
+class SessionValidator extends StatefulWidget {
+  const SessionValidator({super.key});
+
+  @override
+  State<SessionValidator> createState() => _SessionValidatorState();
+}
+
+class _SessionValidatorState extends State<SessionValidator> {
+  bool? _hasSession;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkSession();
+  }
+
+  Future<void> _checkSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    final hash = prefs.getString('user_hash');
+
+    setState(() {
+      _hasSession = hash != null && hash.isNotEmpty;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_hasSession == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    return _hasSession! ? const HomeScreen() : const LoginScreen();
   }
 }

@@ -1,0 +1,90 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+import 'verify_code.screen.dart';
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _phoneController = TextEditingController();
+  bool _loading = false;
+
+  Future<void> _login() async {
+    final phone = _phoneController.text.trim();
+    if (phone.isEmpty) return;
+
+    setState(() => _loading = true);
+
+    final uri = Uri.http('192.168.1.110', '/timbre/api/app-timbre-api.php', {
+      'fn': 'timbreLogin',
+      'telefono': phone,
+    });
+
+    try {
+      final res = await http.get(uri);
+      final json = jsonDecode(res.body);
+      debugPrint(json.toString());
+
+      if (!mounted) return;
+
+      if (json['data'] != null) {
+        final idUser = json['data']['idusuario'].toString();
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => VerifyCodeScreen(idUser: idUser)),
+        );
+      } else {
+        _error('No se pudo enviar el código');
+      }
+    } catch (_) {
+      _error('Error de conexión');
+    }
+
+    setState(() => _loading = false);
+  }
+
+  void _error(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Login')),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            TextField(
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Teléfono',
+                hintText: 'Cod. área + número',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _loading ? null : _login,
+                child: _loading
+                    ? const CircularProgressIndicator()
+                    : const Text('Enviar código'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

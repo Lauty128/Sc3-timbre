@@ -1,0 +1,98 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'inicio.screen.dart';
+
+class VerifyCodeScreen extends StatefulWidget {
+  final String idUser;
+
+  const VerifyCodeScreen({super.key, required this.idUser});
+
+  @override
+  State<VerifyCodeScreen> createState() => _VerifyCodeScreenState();
+}
+
+class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
+  final _codeController = TextEditingController();
+  bool _loading = false;
+
+  Future<void> _verify() async {
+    final code = _codeController.text.trim();
+    if (code.length != 4) return;
+
+    setState(() => _loading = true);
+
+    final uri = Uri.http('192.168.1.110', '/timbre/api/app-timbre-api.php', {
+      'fn': 'timbreVerificarCodigo',
+      'iduser': widget.idUser,
+      'codigo': code,
+    });
+
+    try {
+      final res = await http.get(uri);
+      final json = jsonDecode(res.body);
+
+      // Si 'data' no es null significa que la validacion paso
+      if (json['data'] != null) {
+        final hash = json['data']['hash'];
+
+        // Guardamos el hash en la sesion
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('user_hash', hash);
+
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+          (_) => false,
+        );
+      } else {
+        _error('Código incorrecto');
+      }
+    } catch (_) {
+      _error('Error de conexión');
+    }
+
+    setState(() => _loading = false);
+  }
+
+  void _error(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Verificación')),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            TextField(
+              controller: _codeController,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              decoration: const InputDecoration(
+                labelText: 'Código (4 dígitos)',
+                border: OutlineInputBorder(),
+                counterText: '',
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _loading ? null : _verify,
+                child: _loading
+                    ? const CircularProgressIndicator()
+                    : const Text('Verificar'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
