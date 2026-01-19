@@ -87,8 +87,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
   /// API
   /// ==========================
   Future<List<_ApiContact>> _checkValidContacts(List<String> phones) async {
-    final uri = Uri.http('192.168.1.110', '/timbre/api/app-timbre-api.php', {
-      'fn': 'timbreValidarContactos',
+    final uri = Uri.http('192.168.1.110', '/timbre/api/app-tim-api.php', {
+      'fn': 'timValidarContactos',
       'celulares': phones.join('||'),
     });
 
@@ -105,7 +105,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
   }
 
   /// ==========================
-  /// NORMALIZACIÓN
+  /// ===== NORMALIZACIÓN ======
   /// ==========================
   String _normalizePhone(String phone) {
     return phone.replaceAll(RegExp(r'\D'), '');
