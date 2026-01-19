@@ -35,10 +35,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (json['data'] != null) {
         final idUser = json['data']['idusuario'].toString();
+        final celular = json['data']['celular'].toString();
 
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => VerifyCodeScreen(idUser: idUser)),
+          MaterialPageRoute(
+            builder: (_) => VerifyCodeScreen(idUser: idUser, celular: celular),
+          ),
         );
       } else {
         _error('No se pudo enviar el código');

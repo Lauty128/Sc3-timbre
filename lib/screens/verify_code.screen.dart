@@ -7,8 +7,13 @@ import 'inicio.screen.dart';
 
 class VerifyCodeScreen extends StatefulWidget {
   final String idUser;
+  final String celular;
 
-  const VerifyCodeScreen({super.key, required this.idUser});
+  const VerifyCodeScreen({
+    super.key,
+    required this.idUser,
+    required this.celular,
+  });
 
   @override
   State<VerifyCodeScreen> createState() => _VerifyCodeScreenState();
@@ -70,6 +75,8 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            Text('Celular: ' + widget.celular),
+            const SizedBox(height: 20),
             TextField(
               controller: _codeController,
               keyboardType: TextInputType.number,
