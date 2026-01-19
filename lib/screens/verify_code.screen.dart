@@ -41,11 +41,14 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
 
       // Si 'data' no es null significa que la validacion paso
       if (json['data'] != null) {
-        final hash = json['data']['hash'];
+        debugPrint(json['data'].toString());
+        final hash = json['data']['telefono'];
+        final int idusuario = int.parse(json['data']['id'].toString());
 
         // Guardamos el hash en la sesion
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('user_hash', hash);
+        await prefs.setInt('idusuario', idusuario);
 
         Navigator.pushAndRemoveUntil(
           context,
