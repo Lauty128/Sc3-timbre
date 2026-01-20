@@ -11,6 +11,8 @@ import '../services/timbre.service.dart';
 import '../services/location.service.dart';
 // Modelos
 import '../models/seguimiento.model.dart';
+// Utilidades
+import '../utils/index.utils.dart';
 
 /// ==========================
 /// PANTALLA PRINCIPAL
@@ -209,7 +211,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         if (t.aceptado == 1)
                           /// Última actualización
                           Text(
-                            'Actualizado:\n${t.actualizacion}',
+                            'Actualizado:\n${tiempoRelativo(t.actualizacion)}',
                             style: TextStyle(
                               fontSize: 15,
                               color: Colors.grey.shade600,
