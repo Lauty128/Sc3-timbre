@@ -3,9 +3,10 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
-
 // Modelos
 import '../models/seguimiento.model.dart';
+// Servicios
+import '../services/location.service.dart';
 
 class TimbreService {
   static const _host = '192.168.1.110';
@@ -31,13 +32,19 @@ class TimbreService {
   }
 
   static Future<bool> responderSeguimiento({
-    required int idSeguimiento,
-    required bool aceptado,
+    required String idSeguimiento,
+    required String aceptado,
   }) async {
+    if (LocationService.lat == null) {
+      return false;
+    }
+
     final uri = Uri.http(_host, _path, {
-      'fn': 'timResponderSeguimiento',
-      'idseguimiento': idSeguimiento,
+      'fn': 'timActualizarEstadoSeguimiento',
+      'idseguimiento': idSeguimiento.toString(),
       'aceptado': aceptado,
+      'lat': LocationService.lat!.toString(),
+      'long': LocationService.long!.toString(),
     });
 
     final res = await http.get(uri);
@@ -50,7 +57,7 @@ class TimbreService {
     final prefs = await SharedPreferences.getInstance();
     final idUsuario = prefs.getInt('idusuario');
 
-    if (idUsuario == null || celulares.isEmpty) {
+    if (idUsuario == null || celulares.isEmpty || LocationService.lat == null) {
       return false;
     }
 
@@ -58,8 +65,9 @@ class TimbreService {
       'fn': 'timIniciarEncuentro',
       'idusuario': idUsuario.toString(),
       'celulares': celulares.join('||'),
+      'lat': LocationService.lat!.toString(),
+      'long': LocationService.long!.toString(),
     });
-    debugPrint(uri.toString());
 
     try {
       final res = await http.get(uri);

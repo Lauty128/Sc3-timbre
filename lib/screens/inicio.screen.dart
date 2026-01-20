@@ -1,14 +1,14 @@
 // Dependencias
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timbre/services/contacts.service.dart';
+import 'package:geolocator/geolocator.dart';
 // Pantallas
 import '../screens/contactos.screen.dart';
 import '../screens/login.screen.dart';
-// Widgets
-import '../widgets/user_card.widget.dart';
 // Servicios
+import 'package:timbre/services/contacts.service.dart';
 import '../services/timbre.service.dart';
+import '../services/location.service.dart';
 // Modelos
 import '../models/seguimiento.model.dart';
 
@@ -39,11 +39,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _init() async {
+    // Almacenar id del usuario en la clase
     final prefs = await SharedPreferences.getInstance();
     idUsuario = prefs.getInt('idusuario');
 
     if (idUsuario == null) {
       setState(() => loading = false);
+      return;
+    }
+
+    // Solicitar permisos de ubicacion
+    final pos = await LocationService.init();
+
+    if (pos == null) {
+      _mostrarErrorUbicacion();
       return;
     }
 
@@ -87,13 +96,32 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _resolverSeguimiento(int idSeguimiento, bool aceptado) async {
     final ok = await TimbreService.responderSeguimiento(
-      idSeguimiento: idSeguimiento,
-      aceptado: aceptado,
+      idSeguimiento: idSeguimiento.toString(),
+      aceptado: (aceptado) ? '1' : '0',
     );
 
     if (ok) {
       _loadTrackings();
     }
+  }
+
+  void _mostrarErrorUbicacion() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AlertDialog(
+        title: const Text('Ubicación requerida'),
+        content: const Text(
+          'La aplicación necesita acceso a tu ubicación para funcionar.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Geolocator.openAppSettings(),
+            child: const Text('Abrir ajustes'),
+          ),
+        ],
+      ),
+    );
   }
 
   /// ==========================
@@ -115,7 +143,12 @@ class _HomeScreenState extends State<HomeScreen> {
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : trackings.isEmpty
-          ? const Center(child: Text('No hay seguimientos activos'))
+          ? const Center(
+              child: Text(
+                'No hay seguimientos activos',
+                style: TextStyle(fontSize: 18),
+              ),
+            )
           : GridView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: trackings.length,
