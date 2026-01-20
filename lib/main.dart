@@ -17,7 +17,10 @@ class TimbreApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Timbre App',
-      theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.blue),
+      theme: ThemeData(
+        useMaterial3: true,
+        colorSchemeSeed: Color.fromRGBO(145, 169, 62, 1),
+      ),
       home: const SessionValidator(),
       debugShowCheckedModeBanner: false,
     );

@@ -78,7 +78,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('Celular: ' + widget.celular),
+            Text('Celular: ' + widget.celular, style: TextStyle(fontSize: 18)),
             const SizedBox(height: 20),
             TextField(
               controller: _codeController,
@@ -97,7 +97,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                 onPressed: _loading ? null : _verify,
                 child: _loading
                     ? const CircularProgressIndicator()
-                    : const Text('Verificar'),
+                    : const Text('Verificar', style: TextStyle(fontSize: 19)),
               ),
             ),
           ],

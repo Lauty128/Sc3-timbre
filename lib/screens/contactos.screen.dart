@@ -6,6 +6,7 @@ import '../models/contacto.model.dart';
 
 // Servicios
 import '../services/contacts.service.dart';
+import '../services/timbre.service.dart';
 
 class ContactsScreen extends StatefulWidget {
   const ContactsScreen({super.key});
@@ -67,8 +68,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
                   onChanged: (v) {
                     setState(() => c.selected = v ?? false);
                   },
-                  title: Text(c.nombre),
-                  subtitle: Text(c.celularFormateado),
+                  title: Text(c.nombre, style: TextStyle(fontSize: 20)),
+                  subtitle: Text(c.celular, style: TextStyle(fontSize: 15)),
                 );
               },
             ),
@@ -92,10 +93,30 @@ class _ContactsScreenState extends State<ContactsScreen> {
           height: 50,
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
+            onPressed: () async {
+              final selected = contacts
+                  .where((c) => c.selected)
+                  .map((c) => c.celularFormateado.toString())
+                  .toList();
+
+              final ok = await TimbreService.iniciarEncuentro(selected);
+
+              if (!mounted) return;
+
+              if (ok) {
+                Navigator.popUntil(context, (route) => route.isFirst);
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('No se pudo iniciar el encuentro'),
+                  ),
+                );
+              }
             },
-            child: const Text('Iniciar encuentro'),
+            child: const Text(
+              'Iniciar encuentro',
+              style: TextStyle(fontSize: 18),
+            ),
           ),
         ),
       ),

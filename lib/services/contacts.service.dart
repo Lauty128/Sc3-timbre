@@ -3,9 +3,10 @@ import 'dart:convert';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
-import '../models/seguimiento.model.dart';
+// Modelos
 import '../models/contacto.model.dart';
+// Utils
+import '../utils/index.utils.dart';
 
 class ContactsService {
   static const _cacheKey = 'cached_valid_contacts';
@@ -65,6 +66,26 @@ class ContactsService {
     await saveCachedContacts(result);
 
     return result;
+  }
+
+  static Future<Map<String, String>> loadValidatedContactsMap() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('cached_valid_contacts');
+    if (raw == null) return {};
+
+    final list = jsonDecode(raw) as List;
+
+    final Map<String, String> map = {};
+
+    for (final e in list) {
+      final celular = e['celular_formateado'];
+      final nombre = e['nombre'];
+
+      final hash = generarHashTelefono(celular);
+      map[hash] = nombre;
+    }
+
+    return map;
   }
 
   /// ==========================

@@ -1,23 +1,36 @@
 // Modelo de seguimiento
+
 class TimbreTracking {
-  final String celular;
-  final String celularFormateado;
-  final int distancia;
-  final String updatedAt;
+  final int id;
+  final int idUsuarioEmisor;
+  final int idUsuarioReceptor;
+  final String telefonoEmisor;
+  final String telefonoReceptor;
+  final double distancia;
+  final String actualizacion;
+  final int aceptado;
 
   TimbreTracking({
-    required this.celular,
-    required this.celularFormateado,
+    required this.id,
+    required this.idUsuarioEmisor,
+    required this.idUsuarioReceptor,
+    required this.telefonoEmisor,
+    required this.telefonoReceptor,
     required this.distancia,
-    required this.updatedAt,
+    required this.actualizacion,
+    required this.aceptado,
   });
 
   factory TimbreTracking.fromJson(Map<String, dynamic> json) {
     return TimbreTracking(
-      celular: json['celular'],
-      celularFormateado: json['celular_formateado'],
-      distancia: json['distancia'],
-      updatedAt: json['updated_at'],
+      id: int.parse(json['id']),
+      idUsuarioEmisor: int.parse(json['idusuario_emisor']),
+      idUsuarioReceptor: int.parse(json['idusuario_receptor']),
+      telefonoEmisor: json['telefono_emisor'],
+      telefonoReceptor: json['telefono_receptor'],
+      distancia: double.parse(json['distancia']),
+      actualizacion: json['actualizacion'],
+      aceptado: int.parse(json['aceptado']),
     );
   }
 }

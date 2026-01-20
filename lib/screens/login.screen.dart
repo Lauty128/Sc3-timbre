@@ -82,7 +82,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 onPressed: _loading ? null : _login,
                 child: _loading
                     ? const CircularProgressIndicator()
-                    : const Text('Enviar código'),
+                    : const Text(
+                        'Enviar código',
+                        style: TextStyle(fontSize: 19),
+                      ),
               ),
             ),
           ],

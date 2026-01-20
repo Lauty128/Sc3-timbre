@@ -1,13 +1,13 @@
 // Dependencias
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timbre/services/contacts.service.dart';
 // Pantallas
 import '../screens/contactos.screen.dart';
 import '../screens/login.screen.dart';
 // Widgets
 import '../widgets/user_card.widget.dart';
 // Servicios
-import '../services/contacts.service.dart';
 import '../services/timbre.service.dart';
 // Modelos
 import '../models/seguimiento.model.dart';
@@ -25,21 +25,32 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool loading = true;
 
-  /// Seguimientos activos
+  int? idUsuario; // 👈 CLAVE
+
   List<TimbreTracking> trackings = [];
 
-  /// celular_normalizado -> nombre agendado
-  Map<String, String> localContacts = {};
+  /// hashTelefono -> nombre contacto
+  Map<String, String> contactHashMap = {};
 
   @override
   void initState() {
     super.initState();
-    _loadTrackings();
+    _init();
   }
 
-  /// ==========================
-  /// CARGA PRINCIPAL
-  /// ==========================
+  Future<void> _init() async {
+    final prefs = await SharedPreferences.getInstance();
+    idUsuario = prefs.getInt('idusuario');
+
+    if (idUsuario == null) {
+      setState(() => loading = false);
+      return;
+    }
+
+    contactHashMap = await ContactsService.loadValidatedContactsMap();
+    await _loadTrackings();
+  }
+
   Future<void> _loadTrackings() async {
     setState(() => loading = true);
 
@@ -51,24 +62,14 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    final celulares = localContacts.keys.toList();
-
-    if (celulares.isEmpty) {
-      setState(() => loading = false);
-      return;
-    }
-
-    /// API
-    trackings = await TimbreService.obtenerSeguimientos(
-      idUsuario: idUsuario,
-      celulares: celulares,
-    );
+    trackings = await TimbreService.obtenerSeguimientos(idUsuario);
+    debugPrint(trackings.toString());
 
     setState(() => loading = false);
   }
 
   /// ==========================
-  /// LOGOUT
+  /// ACCIONES
   /// ==========================
   Future<void> _logout() async {
     final prefs = await SharedPreferences.getInstance();
@@ -84,6 +85,17 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _resolverSeguimiento(int idSeguimiento, bool aceptado) async {
+    final ok = await TimbreService.responderSeguimiento(
+      idSeguimiento: idSeguimiento,
+      aceptado: aceptado,
+    );
+
+    if (ok) {
+      _loadTrackings();
+    }
+  }
+
   /// ==========================
   /// UI
   /// ==========================
@@ -97,46 +109,134 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.refresh),
             onPressed: _loadTrackings,
           ),
-          IconButton(
-            icon: const Icon(Icons.contacts),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ContactsScreen()),
-              ).then((_) => _loadTrackings());
-            },
-          ),
+          IconButton(icon: const Icon(Icons.logout), onPressed: _logout),
         ],
       ),
-
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : trackings.isEmpty
-          ? const Center(
-              child: Text(
-                'No hay seguimientos activos',
-                style: TextStyle(fontSize: 16),
-              ),
-            )
-          : ListView.builder(
+          ? const Center(child: Text('No hay seguimientos activos'))
+          : GridView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: trackings.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2, // 👈 2 por fila
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: .9, // 👈 ajusta altura/ancho
+              ),
               itemBuilder: (_, i) {
                 final t = trackings[i];
 
-                final nombre = localContacts[t.celular] ?? t.celularFormateado;
+                final String nombre;
+                final mostrarAcciones =
+                    (t.aceptado == 0) && t.idUsuarioReceptor == idUsuario;
+                final esEmisor = t.idUsuarioEmisor == idUsuario;
 
-                return UserCard(
-                  name: nombre,
-                  distance: '${t.distancia} m',
-                  //subtitle: 'Actualizado: ${t.updatedAt}',
+                if (esEmisor) {
+                  nombre = contactHashMap[t.telefonoReceptor] ?? 'Contacto';
+                } else {
+                  nombre = contactHashMap[t.telefonoEmisor] ?? 'Contacto';
+                }
+
+                return Card(
+                  elevation: 3,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        /// Nombre
+                        Text(
+                          nombre,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+
+                        const SizedBox(height: 6),
+
+                        if (t.aceptado == 1)
+                          Text(
+                            '${t.distancia} m',
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+
+                        const SizedBox(height: 6),
+
+                        if (t.aceptado == 1)
+                          /// Última actualización
+                          Text(
+                            'Actualizado:\n${t.actualizacion}',
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+
+                        if (t.aceptado == 1) const Spacer(),
+
+                        /// Estado / acciones
+                        if ((t.aceptado == 0))
+                          const Text(
+                            'Pendiente',
+                            style: TextStyle(color: Colors.orange),
+                          ),
+
+                        if (t.aceptado == 0) const Spacer(),
+
+                        if (mostrarAcciones)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.close,
+                                  color: Colors.red,
+                                ),
+                                onPressed: () =>
+                                    _resolverSeguimiento(t.id, false),
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.check,
+                                  color: Colors.green,
+                                ),
+                                onPressed: () =>
+                                    _resolverSeguimiento(t.id, true),
+                              ),
+                            ],
+                          ),
+
+                        if (t.aceptado == 1)
+                          const Text(
+                            'Activo',
+                            style: TextStyle(color: Colors.green),
+                          ),
+                      ],
+                    ),
+                  ),
                 );
               },
             ),
 
       floatingActionButton: FloatingActionButton(
-        onPressed: _logout,
-        child: const Icon(Icons.logout),
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const ContactsScreen()),
+          ).then((_) => _init());
+        },
+        child: const Icon(Icons.contacts),
       ),
     );
   }
