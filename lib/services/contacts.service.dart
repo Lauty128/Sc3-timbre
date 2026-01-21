@@ -12,8 +12,8 @@ class ContactsService {
   static const _cacheKey = 'cached_valid_contacts';
   static const _cacheTimeKey = 'cached_valid_contacts_time';
 
-  static const _host = '192.168.1.110';
-  static const _path = '/timbre/api/app-tim-api.php';
+  static const _host = 'timbre.sc3.com.ar';
+  static const _path = '/api/app-tim-api.php';
 
   /// ==========================
   /// PUBLICO

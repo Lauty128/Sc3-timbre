@@ -9,8 +9,8 @@ import '../models/seguimiento.model.dart';
 import '../services/location.service.dart';
 
 class TimbreService {
-  static const _host = '192.168.1.110';
-  static const _path = '/timbre/api/app-tim-api.php';
+  static const _host = 'timbre.sc3.com.ar';
+  static const _path = '/api/app-tim-api.php';
 
   static Future<List<TimbreTracking>> obtenerSeguimientos(int idUsuario) async {
     final uri = Uri.http(_host, _path, {

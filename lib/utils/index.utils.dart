@@ -19,7 +19,7 @@ String tiempoRelativo(String fecha) {
   final diff = now.difference(date);
 
   if (diff.inSeconds < 60) {
-    return 'ahora';
+    return 'Ahora';
   }
 
   if (diff.inMinutes < 60) {

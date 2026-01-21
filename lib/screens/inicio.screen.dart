@@ -9,6 +9,7 @@ import '../screens/login.screen.dart';
 import 'package:timbre/services/contacts.service.dart';
 import '../services/timbre.service.dart';
 import '../services/location.service.dart';
+//import '../services/location_background.service.dart';
 // Modelos
 import '../models/seguimiento.model.dart';
 // Utilidades
@@ -57,6 +58,9 @@ class _HomeScreenState extends State<HomeScreen> {
       _mostrarErrorUbicacion();
       return;
     }
+
+    // Solicitar permisos de geolocalizacion
+    //await initializeLocationService();
 
     contactHashMap = await ContactsService.loadValidatedContactsMap();
     await _loadTrackings();

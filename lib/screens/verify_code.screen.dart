@@ -29,7 +29,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
 
     setState(() => _loading = true);
 
-    final uri = Uri.http('192.168.1.110', '/timbre/api/app-tim-api.php', {
+    final uri = Uri.http('timbre.sc3.com.ar', '/api/app-tim-api.php', {
       'fn': 'timVerificarCodigo',
       'iduser': widget.idUser,
       'codigo': code,
