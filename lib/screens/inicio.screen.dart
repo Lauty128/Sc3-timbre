@@ -199,7 +199,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                         if (t.aceptado == 1)
                           Text(
-                            '${t.distancia} m',
+                            formatearDistancia(t.distancia),
                             style: const TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w600,
