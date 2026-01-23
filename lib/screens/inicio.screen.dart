@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:flutter_background_service/flutter_background_service.dart';
 // Pantallas
 import '../screens/contactos.screen.dart';
 import '../screens/login.screen.dart';
@@ -9,7 +10,7 @@ import '../screens/login.screen.dart';
 import 'package:timbre/services/contacts.service.dart';
 import '../services/timbre.service.dart';
 import '../services/location.service.dart';
-//import '../services/location_background.service.dart';
+import '../services/location_background.service.dart';
 // Modelos
 import '../models/seguimiento.model.dart';
 // Utilidades
@@ -46,6 +47,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final prefs = await SharedPreferences.getInstance();
     idUsuario = prefs.getInt('idusuario');
 
+    // SI ya esta montado no se vuelven a hacer todas las consultas
+    if (!mounted) return;
+
     if (idUsuario == null) {
       setState(() => loading = false);
       return;
@@ -54,19 +58,22 @@ class _HomeScreenState extends State<HomeScreen> {
     // Solicitar permisos de ubicacion
     final pos = await LocationService.init();
 
+    if (!mounted) return;
+
     if (pos == null) {
       _mostrarErrorUbicacion();
       return;
     }
 
-    // Solicitar permisos de geolocalizacion
-    //await initializeLocationService();
+    // Solicitar permisos de geolocalizacion e iniciar foregroun background (para enviar ubicacion en segundo plano)
+    // await checkAndInitLocation();
 
     contactHashMap = await ContactsService.loadValidatedContactsMap();
     await _loadTrackings();
   }
 
   Future<void> _loadTrackings() async {
+    if (!mounted) return;
     setState(() => loading = true);
 
     final prefs = await SharedPreferences.getInstance();
@@ -81,6 +88,60 @@ class _HomeScreenState extends State<HomeScreen> {
     debugPrint(trackings.toString());
 
     setState(() => loading = false);
+  }
+
+  Future<void> checkAndInitLocation() async {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future.delayed(const Duration(seconds: 1));
+
+      if (!mounted) return;
+
+      LocationPermission permission = await Geolocator.checkPermission();
+
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        return;
+      }
+
+      if (permission == LocationPermission.whileInUse) {
+        // Mostrar explicación clara
+        showDialog(
+          context: context,
+          builder: (_) => AlertDialog(
+            title: const Text('Permitir ubicación siempre'),
+            content: const Text(
+              'Para que Timbre funcione correctamente, necesitás permitir '
+              'la ubicación en segundo plano.\n\n'
+              'Ajustes > Ubicación > Permitir siempre.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Geolocator.openAppSettings();
+                },
+                child: const Text('Ir a ajustes'),
+              ),
+            ],
+          ),
+        );
+      }
+
+      if (permission == LocationPermission.always) {
+        await initializeLocationBackgroundService();
+      }
+    });
+  }
+
+  Future<void> stopAllBackgroundServices() async {
+    final service = FlutterBackgroundService();
+    final isRunning = await service.isRunning();
+
+    if (isRunning) {
+      service.invoke("stopService");
+    }
   }
 
   /// ==========================
@@ -112,22 +173,26 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _mostrarErrorUbicacion() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        title: const Text('Ubicación requerida'),
-        content: const Text(
-          'La aplicación necesita acceso a tu ubicación para funcionar.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Geolocator.openAppSettings(),
-            child: const Text('Abrir ajustes'),
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => AlertDialog(
+          title: const Text('Ubicación requerida'),
+          content: const Text(
+            'La aplicación necesita acceso a tu ubicación para funcionar.',
           ),
-        ],
-      ),
-    );
+          actions: [
+            TextButton(
+              onPressed: () => Geolocator.openAppSettings(),
+              child: const Text('Abrir ajustes'),
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   /// ==========================
@@ -268,14 +333,35 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
 
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const ContactsScreen()),
-          ).then((_) => _init());
-        },
-        child: const Icon(Icons.contacts),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          /// 🔄 ACTUALIZAR UBICACIÓN
+          FloatingActionButton(
+            heroTag: 'update_location',
+            onPressed: () async {
+              await TimbreService.actualizarDistancia();
+              await _loadTrackings();
+            },
+            backgroundColor: Color.fromRGBO(44, 45, 139, 1),
+            child: const Icon(Icons.my_location, color: Colors.white),
+          ),
+
+          const SizedBox(height: 12),
+          FloatingActionButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ContactsScreen()),
+              ).then((_) {
+                if (mounted) {
+                  _init();
+                }
+              });
+            },
+            child: const Icon(Icons.contacts),
+          ),
+        ],
       ),
     );
   }

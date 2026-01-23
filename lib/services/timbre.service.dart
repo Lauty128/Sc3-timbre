@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
+import 'package:geolocator/geolocator.dart';
 // Modelos
 import '../models/seguimiento.model.dart';
 // Servicios
@@ -29,6 +30,41 @@ class TimbreService {
     }
 
     return [];
+  }
+
+  static Future<bool> actualizarDistancia() async {
+    final prefs = await SharedPreferences.getInstance();
+    final idUsuario = prefs.getInt('idusuario');
+
+    if (idUsuario == null) return false;
+
+    try {
+      final position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+
+      final uri = Uri.http('timbre.sc3.com.ar', '/api/app-tim-api.php', {
+        'fn': 'timActualizarUbicacion',
+        'idusuario': idUsuario.toString(),
+        'lat': position.latitude.toString(),
+        'long': position.longitude.toString(),
+      });
+
+      debugPrint(uri.toString());
+
+      try {
+        debugPrint(
+          '📍 BG LOCATION: ${position.latitude}, ${position.longitude}',
+        );
+        await http.get(uri);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    } catch (e) {
+      debugPrint('Error obteniendo ubicación: $e');
+      return false;
+    }
   }
 
   static Future<bool> responderSeguimiento({
