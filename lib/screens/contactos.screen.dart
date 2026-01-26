@@ -17,6 +17,9 @@ class ContactsScreen extends StatefulWidget {
 
 class _ContactsScreenState extends State<ContactsScreen> {
   bool loading = true;
+  int foundCount = 0;
+  int currentChunk = 0;
+  int totalChunks = 0;
   List<TimbreContact> contacts = [];
 
   @override
@@ -29,10 +32,24 @@ class _ContactsScreenState extends State<ContactsScreen> {
   /// CARGA
   /// ==========================
   Future<void> _loadContacts({bool forceRefresh = false}) async {
-    setState(() => loading = true);
+    setState(() {
+      loading = true;
+      foundCount = 0;
+    });
 
     contacts = await ContactsService.getValidatedContacts(
       forceRefresh: forceRefresh,
+      onPartialResult: (found) {
+        if (!mounted) return;
+        setState(() => foundCount = found);
+      },
+      onProgress: (current, total) {
+        if (!mounted) return;
+        setState(() {
+          currentChunk = current;
+          totalChunks = total;
+        });
+      },
     );
 
     setState(() => loading = false);
@@ -55,8 +72,27 @@ class _ContactsScreenState extends State<ContactsScreen> {
       ),
 
       body: loading
-          ? const Center(child: CircularProgressIndicator())
-          : contacts.isEmpty
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text(
+                    foundCount == 0
+                        ? 'Buscando contactos...'
+                        : 'Contactos encontrados: $foundCount',
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                  if (totalChunks > 0)
+                    Text(
+                      'Lote $currentChunk de $totalChunks',
+                      style: TextStyle(color: Colors.grey.shade600),
+                    ),
+                ],
+              ),
+            )
+          : (contacts.isEmpty)
           ? const Center(child: Text('No hay contactos con Timbre'))
           : ListView.builder(
               padding: const EdgeInsets.only(bottom: 90),

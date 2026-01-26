@@ -1,5 +1,5 @@
 import 'dart:convert';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,6 +20,8 @@ class ContactsService {
   /// ==========================
   static Future<List<TimbreContact>> getValidatedContacts({
     bool forceRefresh = false,
+    void Function(int found)? onPartialResult,
+    void Function(int current, int total)? onProgress,
   }) async {
     if (!forceRefresh) {
       final cached = await getCachedContacts();
@@ -50,7 +52,11 @@ class ContactsService {
     if (localPhones.isEmpty) return [];
 
     /// API
-    final apiContacts = await _checkValidContacts(localPhones.keys.toList());
+    final apiContacts = await _checkValidContacts(
+      localPhones.keys.toList(),
+      onPartialResult: onPartialResult,
+      onProgress: onProgress,
+    );
 
     final result = apiContacts
         .where((e) => localPhones.containsKey(e.celular))
@@ -92,23 +98,45 @@ class ContactsService {
   /// API
   /// ==========================
   static Future<List<_ApiContact>> _checkValidContacts(
-    List<String> phones,
-  ) async {
-    final uri = Uri.https(_host, _path, {
-      'fn': 'timValidarContactos',
-      'celulares': phones.join('||'),
-    });
+    List<String> phones, {
+    void Function(int found)? onPartialResult,
+    void Function(int current, int total)? onProgress,
+  }) async {
+    const chunkSize = 300;
 
-    final res = await http.get(uri);
-    final json = jsonDecode(res.body);
+    final List<_ApiContact> result = [];
+    final chunks = _chunk(phones, chunkSize);
 
-    if (json['data'] is List) {
-      return (json['data'] as List)
-          .map((e) => _ApiContact.fromJson(e))
-          .toList();
+    for (var i = 0; i < chunks.length; i++) {
+      final chunk = chunks[i];
+
+      onProgress?.call(i + 1, chunks.length);
+
+      final uri = Uri.https(_host, _path, {
+        'fn': 'timValidarContactos',
+        'celulares': chunk.join('||'),
+      });
+
+      try {
+        final res = await http.get(uri);
+        final json = jsonDecode(res.body);
+
+        if (json['data'] is List) {
+          final parcial = (json['data'] as List)
+              .map((e) => _ApiContact.fromJson(e))
+              .toList();
+
+          result.addAll(parcial);
+
+          // 🔥 AVISO PARCIAL
+          onPartialResult?.call(result.length);
+        }
+      } catch (e) {
+        debugPrint('Error validando contactos: $e');
+      }
     }
 
-    return [];
+    return result;
   }
 
   /// ==========================
@@ -149,6 +177,16 @@ class ContactsService {
   /// ==========================
   static String _normalizePhone(String phone) {
     return phone.replaceAll(RegExp(r'\D'), '');
+  }
+
+  static List<List<T>> _chunk<T>(List<T> list, int size) {
+    final chunks = <List<T>>[];
+    for (var i = 0; i < list.length; i += size) {
+      chunks.add(
+        list.sublist(i, i + size > list.length ? list.length : i + size),
+      );
+    }
+    return chunks;
   }
 }
 
