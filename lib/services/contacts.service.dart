@@ -94,7 +94,7 @@ class ContactsService {
   static Future<List<_ApiContact>> _checkValidContacts(
     List<String> phones,
   ) async {
-    final uri = Uri.http(_host, _path, {
+    final uri = Uri.https(_host, _path, {
       'fn': 'timValidarContactos',
       'celulares': phones.join('||'),
     });

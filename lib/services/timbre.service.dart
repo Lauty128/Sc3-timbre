@@ -14,7 +14,7 @@ class TimbreService {
   static const _path = '/api/app-tim-api.php';
 
   static Future<List<TimbreTracking>> obtenerSeguimientos(int idUsuario) async {
-    final uri = Uri.http(_host, _path, {
+    final uri = Uri.https(_host, _path, {
       'fn': 'timObtenerSeguimientos',
       'idusuario': idUsuario.toString(),
     });
@@ -43,7 +43,7 @@ class TimbreService {
         desiredAccuracy: LocationAccuracy.high,
       );
 
-      final uri = Uri.http('timbre.sc3.com.ar', '/api/app-tim-api.php', {
+      final uri = Uri.https('timbre.sc3.com.ar', '/api/app-tim-api.php', {
         'fn': 'timActualizarUbicacion',
         'idusuario': idUsuario.toString(),
         'lat': position.latitude.toString(),
@@ -75,7 +75,7 @@ class TimbreService {
       return false;
     }
 
-    final uri = Uri.http(_host, _path, {
+    final uri = Uri.https(_host, _path, {
       'fn': 'timActualizarEstadoSeguimiento',
       'idseguimiento': idSeguimiento.toString(),
       'aceptado': aceptado,
@@ -97,7 +97,7 @@ class TimbreService {
       return false;
     }
 
-    final uri = Uri.http(_host, _path, {
+    final uri = Uri.https(_host, _path, {
       'fn': 'timIniciarEncuentro',
       'idusuario': idUsuario.toString(),
       'celulares': celulares.join('||'),
