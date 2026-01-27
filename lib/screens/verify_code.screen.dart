@@ -72,7 +72,13 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Verificación')),
+      appBar: AppBar(
+        title: const Text(
+          'Verificación',
+          style: TextStyle(color: Colors.white),
+        ),
+        backgroundColor: Color.fromRGBO(44, 45, 139, 1),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(

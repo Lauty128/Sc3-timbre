@@ -62,10 +62,16 @@ class _ContactsScreenState extends State<ContactsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Contactos con Timbre'),
+        toolbarTextStyle: TextStyle(color: Colors.white),
+        title: const Text(
+          'Contactos con Timbre',
+          style: TextStyle(color: Colors.white),
+        ),
+        backgroundColor: Color.fromRGBO(44, 45, 139, 1),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
+            color: Colors.white,
             onPressed: () => _loadContacts(forceRefresh: true),
           ),
         ],

@@ -1,5 +1,7 @@
 // Dependencias
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
@@ -27,8 +29,11 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  // Is loading
   bool loading = true;
-
+  // Servicio corriendo
+  bool locationServiceRunning = false;
+  // Id de usuario loguedo
   int? idUsuario; // 👈 CLAVE
 
   List<TimbreTracking> trackings = [];
@@ -66,7 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     // Solicitar permisos de geolocalizacion e iniciar foregroun background (para enviar ubicacion en segundo plano)
-    // await checkAndInitLocation();
+    await checkAndInitLocation();
 
     contactHashMap = await ContactsService.loadValidatedContactsMap();
     await _loadTrackings();
@@ -130,18 +135,9 @@ class _HomeScreenState extends State<HomeScreen> {
       }
 
       if (permission == LocationPermission.always) {
-        await initializeLocationBackgroundService();
+        await LocationBackgroundService.start(intervalSeconds: 30);
       }
     });
-  }
-
-  Future<void> stopAllBackgroundServices() async {
-    final service = FlutterBackgroundService();
-    final isRunning = await service.isRunning();
-
-    if (isRunning) {
-      service.invoke("stopService");
-    }
   }
 
   /// ==========================
@@ -202,13 +198,22 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Timbres activos'),
+        title: const Text(
+          'Timbres activos',
+          style: TextStyle(color: Colors.white),
+        ),
+        backgroundColor: Color.fromRGBO(44, 45, 139, 1),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
+            color: Colors.white,
             onPressed: _loadTrackings,
           ),
-          IconButton(icon: const Icon(Icons.logout), onPressed: _logout),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            color: Colors.white,
+            onPressed: _logout,
+          ),
         ],
       ),
       body: loading
@@ -333,35 +338,18 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
 
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          /// 🔄 ACTUALIZAR UBICACIÓN
-          FloatingActionButton(
-            heroTag: 'update_location',
-            onPressed: () async {
-              await TimbreService.actualizarDistancia();
-              await _loadTrackings();
-            },
-            backgroundColor: Color.fromRGBO(44, 45, 139, 1),
-            child: const Icon(Icons.my_location, color: Colors.white),
-          ),
-
-          const SizedBox(height: 12),
-          FloatingActionButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ContactsScreen()),
-              ).then((_) {
-                if (mounted) {
-                  _init();
-                }
-              });
-            },
-            child: const Icon(Icons.contacts),
-          ),
-        ],
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const ContactsScreen()),
+          ).then((_) {
+            if (mounted) {
+              _init();
+            }
+          });
+        },
+        child: const Icon(Icons.contacts),
       ),
     );
   }
