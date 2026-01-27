@@ -23,6 +23,11 @@
             android:permission="android.permission.FOREGROUND_SERVICE"
             android:foregroundServiceType="location"
             android:exported="false"/>-->
+        
+        <service
+            android:name=".LocationService"
+            android:foregroundServiceType="location"
+            android:exported="false" />
 
         <!-- 🔹 MAIN ACTIVITY 🔹 -->
         <activity
