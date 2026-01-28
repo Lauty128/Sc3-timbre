@@ -100,10 +100,22 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    debugPrint('🎁 Cargando seguimientos..');
     trackings = await TimbreService.obtenerSeguimientos(idUsuario);
-    debugPrint(trackings.toString());
+    // Detectar si existe por lo menos un seguimiento activo
+    final tieneSeguimientosActivos = trackings.any((t) => t.aceptado == 1);
 
+    // Revisar permisos de ubicacion
+    LocationPermission permission = await Geolocator.checkPermission();
+
+    if (tieneSeguimientosActivos) {
+      if (permission == LocationPermission.always) {
+        // Si existe se abre/mantiene el servicio activo
+        await LocationBackgroundService.start(intervalSeconds: 30);
+      }
+    } else {
+      // Sino se cierra, en caso de estar abierto
+      await LocationBackgroundService.stop();
+    }
     setState(() => loading = false);
   }
 
@@ -144,10 +156,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         );
-      }
-
-      if (permission == LocationPermission.always) {
-        await LocationBackgroundService.start(intervalSeconds: 30);
       }
     });
   }
