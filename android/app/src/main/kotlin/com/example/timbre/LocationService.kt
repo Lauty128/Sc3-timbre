@@ -20,18 +20,31 @@ class LocationService : Service() {
     private lateinit var handler: Handler
     private var intervalMillis: Long = 30000
 
+    companion object {
+        @Volatile
+        var isRunning = false
+    }
+
     override fun onCreate() {
         super.onCreate()
 
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
         handler = Handler(Looper.getMainLooper())
-
-        startForeground(1, createNotification())
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (isRunning) {
+            Log.d("LocationService", "Service already running, ignoring start")
+            return START_STICKY
+        }
+
+        isRunning = true
+
         intervalMillis = (intent?.getIntExtra("interval", 30) ?: 30) * 1000L
+
+        startForeground(1, createNotification())
         startLoop()
+        
         return START_STICKY
     }
 
