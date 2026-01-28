@@ -1,10 +1,8 @@
 // Dependencias
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:flutter_background_service/flutter_background_service.dart';
 // Pantallas
 import '../screens/contactos.screen.dart';
 import '../screens/login.screen.dart';
@@ -35,16 +33,26 @@ class _HomeScreenState extends State<HomeScreen> {
   bool locationServiceRunning = false;
   // Id de usuario loguedo
   int? idUsuario; // 👈 CLAVE
-
+  // Timer de seguimientos/timbres
+  Timer? _trackingTimer;
   List<TimbreTracking> trackings = [];
 
   /// hashTelefono -> nombre contacto
   Map<String, String> contactHashMap = {};
 
+  // Abrir aplicacion
   @override
   void initState() {
     super.initState();
     _init();
+  }
+
+  // Cerrar/minimizar aplicacion
+  @override
+  void dispose() {
+    // Cancelar timer que actualiza los seguimientos
+    _trackingTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _init() async {
@@ -75,6 +83,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
     contactHashMap = await ContactsService.loadValidatedContactsMap();
     await _loadTrackings();
+
+    // Inicializar timer para actualizar seguimientos cada 20s
+    _startTrackingTimer();
   }
 
   Future<void> _loadTrackings() async {
@@ -89,6 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
+    debugPrint('🎁 Cargando seguimientos..');
     trackings = await TimbreService.obtenerSeguimientos(idUsuario);
     debugPrint(trackings.toString());
 
@@ -137,6 +149,17 @@ class _HomeScreenState extends State<HomeScreen> {
       if (permission == LocationPermission.always) {
         await LocationBackgroundService.start(intervalSeconds: 30);
       }
+    });
+  }
+
+  void _startTrackingTimer() {
+    _trackingTimer?.cancel(); // por seguridad
+
+    _trackingTimer = Timer.periodic(const Duration(seconds: 20), (timer) async {
+      if (!mounted) return;
+      if (loading) return; // evita solapamientos
+
+      await _loadTrackings();
     });
   }
 
@@ -191,6 +214,48 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  Future<void> _eliminarSeguimiento(int idSeguimiento) async {
+    final ok = await TimbreService.eliminarSeguimiento(idSeguimiento);
+
+    if (ok && mounted) {
+      await _loadTrackings();
+    }
+  }
+
+  //=============================
+  // COMPONENTES
+  //=============================
+
+  Future<bool?> _confirmEliminarSeguimiento(BuildContext context) {
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Eliminar seguimiento'),
+          content: const Text(
+            '¿Estás seguro que querés eliminar este seguimiento?\n'
+            'Esta acción no se puede deshacer.',
+          ),
+          actions: [
+            TextButton(
+              child: const Text('Cancelar'),
+              onPressed: () => Navigator.of(context).pop(false),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              child: const Text(
+                'Eliminar',
+                style: TextStyle(color: Colors.white),
+              ),
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   /// ==========================
   /// UI
   /// ==========================
@@ -232,7 +297,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisCount: 2, // 👈 2 por fila
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
-                childAspectRatio: .9, // 👈 ajusta altura/ancho
+                childAspectRatio: .8, // 👈 ajusta altura/ancho
               ),
               itemBuilder: (_, i) {
                 final t = trackings[i];
@@ -241,6 +306,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 final mostrarAcciones =
                     (t.aceptado == 0) && t.idUsuarioReceptor == idUsuario;
                 final esEmisor = t.idUsuarioEmisor == idUsuario;
+                final puedeEliminar = t.aceptado != 0;
 
                 if (esEmisor) {
                   nombre = contactHashMap[t.telefonoReceptor] ?? 'Contacto';
@@ -292,7 +358,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
 
-                        if (t.aceptado == 1) const Spacer(),
+                        if (t.aceptado == 1) const SizedBox(height: 12),
 
                         /// Estado / acciones
                         if ((t.aceptado == 0))
@@ -301,7 +367,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             style: TextStyle(color: Colors.orange),
                           ),
 
-                        if (t.aceptado == 0) const Spacer(),
+                        if (t.aceptado == 0) const SizedBox(height: 12),
 
                         if (mostrarAcciones)
                           Row(
@@ -330,6 +396,22 @@ class _HomeScreenState extends State<HomeScreen> {
                           const Text(
                             'Activo',
                             style: TextStyle(color: Colors.green),
+                          ),
+
+                        if (puedeEliminar)
+                          Align(
+                            alignment: Alignment.bottomRight,
+                            child: IconButton(
+                              icon: const Icon(Icons.delete, color: Colors.red),
+                              tooltip: 'Eliminar seguimiento',
+                              onPressed: () async {
+                                final confirm =
+                                    await _confirmEliminarSeguimiento(context);
+                                if (confirm == true) {
+                                  _eliminarSeguimiento(t.id);
+                                }
+                              },
+                            ),
                           ),
                       ],
                     ),

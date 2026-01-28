@@ -114,4 +114,16 @@ class TimbreService {
       return false;
     }
   }
+
+  static Future<bool> eliminarSeguimiento(int idSeguimiento) async {
+    final uri = Uri.https(_host, _path, {
+      'fn': 'timEliminarSeguimiento',
+      'idseguimiento': idSeguimiento.toString(),
+    });
+
+    final res = await http.get(uri);
+    final json = jsonDecode(res.body);
+
+    return (json['data'] != null);
+  }
 }
