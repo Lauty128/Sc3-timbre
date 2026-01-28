@@ -77,6 +77,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
           'Verificación',
           style: TextStyle(color: Colors.white),
         ),
+        iconTheme: const IconThemeData(color: Colors.white),
         backgroundColor: Color.fromRGBO(44, 45, 139, 1),
       ),
       body: Padding(

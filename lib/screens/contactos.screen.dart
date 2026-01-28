@@ -68,6 +68,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
           style: TextStyle(color: Colors.white),
         ),
         backgroundColor: Color.fromRGBO(44, 45, 139, 1),
+        iconTheme: const IconThemeData(color: Colors.white),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
