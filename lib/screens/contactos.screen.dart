@@ -155,6 +155,11 @@ class _ContactsScreenState extends State<ContactsScreen> {
                 );
               }
             },
+            style: ElevatedButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(6.0),
+              ),
+            ),
             child: const Text(
               'Iniciar encuentro',
               style: TextStyle(fontSize: 18),

@@ -101,6 +101,11 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: _loading ? null : _verify,
+                style: ElevatedButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6.0),
+                  ),
+                ),
                 child: _loading
                     ? const CircularProgressIndicator()
                     : const Text('Verificar', style: TextStyle(fontSize: 19)),
