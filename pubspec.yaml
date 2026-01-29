@@ -100,7 +100,7 @@ flutter:
   # see https://flutter.dev/to/font-from-package
 
 # Permitir el uso de imagenes
-flutter_launcher_icons:
+flutter_icons:
   android: true
   ios: true
   image_path: "assets/img/logo.png"
