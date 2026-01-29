@@ -17,24 +17,32 @@ import java.net.URL
 class LocationService : Service() {
 
     private lateinit var fusedLocationClient: FusedLocationProviderClient
-    private lateinit var handler: Handler
+    private lateinit var locationCallback: LocationCallback
+    private var lastSentLocation: Location? = null
     private var intervalMillis: Long = 30000
 
     companion object {
+        const val ACTION_STOP = "ACTION_STOP_LOCATION_SERVICE"
+
         @Volatile
         var isRunning = false
     }
 
     override fun onCreate() {
         super.onCreate()
-
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
-        handler = Handler(Looper.getMainLooper())
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+
+        if (intent?.action == ACTION_STOP) {
+            Log.d("LocationService", "🛑 Stop desde notificación")
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
         if (isRunning) {
-            Log.d("LocationService", "Service already running, ignoring start")
+            Log.d("LocationService", "Service already running")
             return START_STICKY
         }
 
@@ -43,101 +51,87 @@ class LocationService : Service() {
         intervalMillis = (intent?.getIntExtra("interval", 30) ?: 30) * 1000L
 
         startForeground(1, createNotification())
-        startLoop()
-        
+        startLocationUpdates()
+
         return START_STICKY
     }
 
-    private fun startLoop() {
-        handler.post(object : Runnable {
-            override fun run() {
-                getLocation()
-                handler.postDelayed(this, intervalMillis)
-            }
-        })
-    }
+    private fun startLocationUpdates() {
+        val locationRequest = LocationRequest.Builder(
+            Priority.PRIORITY_HIGH_ACCURACY,
+            intervalMillis
+        )
+            .setMinUpdateIntervalMillis(intervalMillis)
+            .setWaitForAccurateLocation(true)
+            .build()
 
-    private fun getLocation() {
+        locationCallback = object : LocationCallback() {
+            override fun onLocationResult(result: LocationResult) {
+                val location = result.lastLocation ?: return
+
+                // Si el usuario no se movio del lugar (comparando con la ultima ubicacion) no enviamos nada            
+                if (lastSentLocation == null || location.distanceTo(lastSentLocation!!) > 10) {
+                    lastSentLocation = location
+                    enviarUbicacion(location)
+                }
+            }
+        }
+
         if (
             ActivityCompat.checkSelfPermission(
                 this,
                 Manifest.permission.ACCESS_FINE_LOCATION
             ) != PackageManager.PERMISSION_GRANTED
         ) {
+            Log.e("LocationService", "Permiso de ubicación no otorgado")
             return
         }
 
-        actualizarUbicacion();
+        fusedLocationClient.requestLocationUpdates(
+            locationRequest,
+            locationCallback,
+            Looper.getMainLooper()
+        )
     }
 
     private fun enviarUbicacion(location: Location) {
-        val lat = location.latitude
-        val lng = location.longitude
-
-        // 🔥 ACA LLAMAS A TU API
-        // Podés usar Retrofit, OkHttp, etc.
-        // No uses Dart acá, esto es nativo
-    }
-
-    private fun actualizarUbicacion() {
-        // Flutter guarda con prefijo "flutter."
         val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         val idUsuario = prefs.getLong("flutter.idusuario", -1L)
-
-        prefs.edit()
-            .putLong("last_location_update", System.currentTimeMillis())
-            .apply()
 
         if (idUsuario == -1L) {
             Log.e("LocationService", "idusuario no encontrado")
             return
         }
 
-        if (
-            ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
-            Log.e("LocationService", "Permiso de ubicación no otorgado")
-            return
-        }
+        val lat = location.latitude
+        val lon = location.longitude
 
-        fusedLocationClient.lastLocation.addOnSuccessListener { location ->
-            if (location == null) {
-                Log.e("LocationService", "Ubicación null")
-                return@addOnSuccessListener
-            }
+        Log.d("LocationService", "📍 LOCATION BG: $lat, $lon")
 
-            val lat = location.latitude
-            val lon = location.longitude
-
-            Log.d("LocationService", "📍 BG LOCATION: $lat, $lon")
-
-            Thread {
-                try {
-                    val url = URL(
-                        "https://timbre.sc3.com.ar/api/app-tim-api.php" +
+        Thread {
+            try {
+                val url = URL(
+                    "https://timbre.sc3.com.ar/api/app-tim-api.php" +
                             "?fn=timActualizarUbicacion" +
                             "&idusuario=$idUsuario" +
                             "&lat=$lat" +
                             "&long=$lon"
-                    )
+                )
 
-                    val conn = url.openConnection() as HttpURLConnection
-                    conn.requestMethod = "GET"
-                    conn.connectTimeout = 10000
-                    conn.readTimeout = 10000
+                val conn = url.openConnection() as HttpURLConnection
+                conn.requestMethod = "GET"
+                conn.connectTimeout = 10000
+                conn.readTimeout = 10000
+                conn.responseCode
+                conn.disconnect()
 
-                    val code = conn.responseCode
-                    Log.d("LocationService", "Respuesta API: $code")
-
-                    conn.disconnect()
-                } catch (e: Exception) {
-                    Log.e("LocationService", "Error API", e)
-                }
-            }.start()
-        }
+            } catch (e: Exception) {
+                Log.e("LocationService", "Error enviando ubicación", e)
+            }
+        }.start()
     }
 
+    // Crear notificacion de seguimiento
     private fun createNotification(): Notification {
         val channelId = "location_channel"
 
@@ -151,17 +145,39 @@ class LocationService : Service() {
                 .createNotificationChannel(channel)
         }
 
+        // 👉 Intent para STOP
+        val stopIntent = Intent(this, LocationService::class.java).apply {
+            action = ACTION_STOP
+        }
+
+        val stopPendingIntent = PendingIntent.getService(
+            this,
+            0,
+            stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         return NotificationCompat.Builder(this, channelId)
             .setContentTitle("Timbre activo")
-            .setContentText("Actualizando ubicación…")
+            .setContentText("Compartiendo ubicación…")
             .setSmallIcon(R.mipmap.ic_launcher)
+            .setOngoing(true)
+            .addAction(
+                android.R.drawable.ic_media_pause,
+                "Detener",
+                stopPendingIntent
+            )
             .build()
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
-
     override fun onDestroy() {
-        handler.removeCallbacksAndMessages(null)
+        try {
+            fusedLocationClient.removeLocationUpdates(locationCallback)
+        } catch (_: Exception) {
+        }
+        isRunning = false
         super.onDestroy()
     }
+
+    override fun onBind(intent: Intent?): IBinder? = null
 }
