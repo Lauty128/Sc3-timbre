@@ -138,22 +138,44 @@ class _ContactsScreenState extends State<ContactsScreen> {
           child: ElevatedButton(
             onPressed: () async {
               final selected = contacts
-                  .where((c) => c.selected)
-                  .map((c) => c.celularFormateado.toString())
+                  .where(
+                    (c) =>
+                        c.selected &&
+                        c.celularFormateado != null &&
+                        c.celularFormateado!.isNotEmpty,
+                  )
+                  .map((c) => c.celularFormateado!)
                   .toList();
 
-              final ok = await TimbreService.iniciarEncuentro(selected);
-
-              if (!mounted) return;
-
-              if (ok) {
-                Navigator.popUntil(context, (route) => route.isFirst);
-              } else {
+              if (selected.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('No se pudo iniciar el encuentro'),
+                    content: Text('No hay contactos válidos seleccionados'),
                   ),
                 );
+                return;
+              }
+
+              try {
+                final ok = await TimbreService.iniciarEncuentro(selected);
+
+                if (!mounted) return;
+
+                if (ok) {
+                  Navigator.popUntil(context, (route) => route.isFirst);
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('No se pudo iniciar el encuentro'),
+                    ),
+                  );
+                }
+              } catch (e) {
+                debugPrint("❌ERROR TROLO: ${e.toString()}");
+
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text('Error: $e')));
               }
             },
             style: ElevatedButton.styleFrom(

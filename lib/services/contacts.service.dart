@@ -97,11 +97,14 @@ class ContactsService {
   /// ==========================
   /// API
   /// ==========================
+
+  /// Consultar a la API si los contactos son validos
   static Future<List<_ApiContact>> _checkValidContacts(
     List<String> phones, {
     void Function(int found)? onPartialResult,
     void Function(int current, int total)? onProgress,
   }) async {
+    // Cantidad enviada por lote
     const chunkSize = 300;
 
     final List<_ApiContact> result = [];
@@ -110,6 +113,7 @@ class ContactsService {
     for (var i = 0; i < chunks.length; i++) {
       final chunk = chunks[i];
 
+      // Actualizar estado del progreso de lotes
       onProgress?.call(i + 1, chunks.length);
 
       final uri = Uri.https(_host, _path, {
@@ -142,6 +146,8 @@ class ContactsService {
   /// ==========================
   /// CACHE
   /// ==========================
+
+  // Guardar contactos en la cache
   static Future<void> saveCachedContacts(List<TimbreContact> list) async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -153,6 +159,7 @@ class ContactsService {
     await prefs.setInt(_cacheTimeKey, DateTime.now().millisecondsSinceEpoch);
   }
 
+  // Obtener contactos almacenados en cache
   static Future<List<TimbreContact>?> getCachedContacts() async {
     final prefs = await SharedPreferences.getInstance();
     final ts = prefs.getInt(_cacheTimeKey);

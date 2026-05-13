@@ -93,10 +93,16 @@ class TimbreService {
     final prefs = await SharedPreferences.getInstance();
     final idUsuario = prefs.getInt('idusuario');
 
+    debugPrint(idUsuario.toString());
+    debugPrint(celulares.toString());
+    debugPrint(LocationService.lat.toString());
+
     if (idUsuario == null || celulares.isEmpty || LocationService.lat == null) {
       return false;
     }
 
+    debugPrint("📍LATITUD: ${LocationService.lat!}");
+    debugPrint("LONGITUD: ${LocationService.long!}");
     final uri = Uri.https(_host, _path, {
       'fn': 'timIniciarEncuentro',
       'idusuario': idUsuario.toString(),
@@ -110,7 +116,8 @@ class TimbreService {
       final json = jsonDecode(res.body);
 
       return json['data'] != null;
-    } catch (_) {
+    } catch (e) {
+      debugPrint(e.toString());
       return false;
     }
   }
