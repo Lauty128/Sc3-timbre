@@ -1,8 +1,9 @@
 // Dependencias
-import 'dart:async';
-import 'dart:ffi';
+// ignore_for_file: deprecated_member_use
 
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Pantallas
@@ -85,7 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
 
       // Si no hay permisos
-      if (pos == null) {
+      if (pos == false) {
         setState(() => loading = false);
 
         _mostrarErrorUbicacion();
@@ -137,10 +138,12 @@ class _HomeScreenState extends State<HomeScreen> {
   /// ==========================
   /// CARGAR TRACKINGS
   /// ==========================
-  Future<void> _loadTrackings() async {
+  Future<void> _loadTrackings({bool showLoading = false}) async {
     if (!mounted) return;
 
-    setState(() => loading = true);
+    if (showLoading) {
+      setState(() => loading = true);
+    }
 
     final prefs = await SharedPreferences.getInstance();
     final idUsuario = prefs.getInt('idusuario');
@@ -280,7 +283,7 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             icon: const Icon(Icons.refresh),
             color: Colors.white,
-            onPressed: _loadTrackings,
+            onPressed: () => _loadTrackings(showLoading: true),
           ),
           IconButton(
             icon: const Icon(Icons.logout),
@@ -317,8 +320,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 final bool mostrarAcciones =
                     (t.aceptado == 0) && t.idUsuarioReceptor == idUsuario;
 
-                final bool esEmisor = t.idUsuarioEmisor == idUsuario;
-                final bool puedeEliminar = t.aceptado != 0;
+                final bool esEmisor = (t.idUsuarioEmisor == idUsuario);
+                final bool puedeEliminar = (t.aceptado != 0);
+                final bool llego = (tiempoRelativo(t.fechaLlegada) != '');
 
                 final String nombre = esEmisor
                     ? contactHashMap[t.telefonoReceptor] ?? 'Contacto'
@@ -326,13 +330,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 String colorCard = config.colorActivo;
                 if (t.aceptado == 0) colorCard = config.colorPendiente;
+                if (llego) colorCard = config.colorFinalizado;
 
-                return Container(
+                Widget card = Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
                     color: colorFromHex(colorCard),
                     boxShadow: [
                       BoxShadow(
+                        // ignore: duplicate_ignore
+                        // ignore: deprecated_member_use
                         color: Colors.black.withOpacity(.12),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
@@ -380,7 +387,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 4),
 
                               Text(
-                                formatearDistancia(t.distancia),
+                                formatearDistancia(
+                                  t.distancia,
+                                  config.distanciaLlegada,
+                                ),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 20,
@@ -415,7 +425,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         /// ACTUALIZACIÓN
                         if (t.aceptado == 1)
                           Text(
-                            '${tiempoRelativo(t.actualizacion)}',
+                            tiempoRelativo(t.actualizacion),
                             style: const TextStyle(
                               color: Colors.white70,
                               fontSize: 15,
@@ -527,6 +537,28 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 );
+
+                if (llego) {
+                  card = card
+                      .animate(
+                        onPlay: (controller) => controller.repeat(
+                          period: const Duration(seconds: 3),
+                        ),
+                      )
+                      .rotate(begin: 0, end: -0.001, duration: 20.ms)
+                      .then()
+                      .rotate(begin: -0.001, end: 0.001, duration: 20.ms)
+                      .then()
+                      .rotate(begin: 0.001, end: -0.001, duration: 20.ms)
+                      .then()
+                      .rotate(begin: -0.001, end: 0.001, duration: 20.ms)
+                      .then()
+                      .rotate(begin: 0.001, end: 0, duration: 20.ms)
+                      // pausa
+                      .then(delay: const Duration(seconds: 2));
+                }
+
+                return card;
               },
             ),
 

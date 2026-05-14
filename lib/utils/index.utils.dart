@@ -37,9 +37,9 @@ String tiempoRelativo(String fecha) {
 //
 // Formatear la distancia entre los usuarios
 //
-String formatearDistancia(double distancia) {
+String formatearDistancia(double distancia, double maximaLlegada) {
   // Menos de 30m → llegó
-  if (distancia < 30) {
+  if (distancia <= maximaLlegada) {
     return 'Llegó al lugar';
   }
 

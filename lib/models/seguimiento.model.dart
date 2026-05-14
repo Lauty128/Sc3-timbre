@@ -8,6 +8,7 @@ class TimbreTracking {
   final String telefonoReceptor;
   final double distancia;
   final String actualizacion;
+  final String fechaLlegada;
   final int aceptado;
 
   TimbreTracking({
@@ -18,6 +19,7 @@ class TimbreTracking {
     required this.telefonoReceptor,
     required this.distancia,
     required this.actualizacion,
+    required this.fechaLlegada,
     required this.aceptado,
   });
 
@@ -30,6 +32,7 @@ class TimbreTracking {
       telefonoReceptor: json['telefono_receptor'],
       distancia: double.parse(json['distancia']),
       actualizacion: json['actualizacion'],
+      fechaLlegada: json['fecha_llegada'],
       aceptado: int.parse(json['aceptado']),
     );
   }

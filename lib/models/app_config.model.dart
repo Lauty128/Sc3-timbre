@@ -1,5 +1,6 @@
 class AppConfig {
   final int frecuenciaTimer;
+  final double distanciaLlegada;
 
   final String colorActivo;
   final String colorInactivo;
@@ -8,6 +9,7 @@ class AppConfig {
 
   AppConfig({
     required this.frecuenciaTimer,
+    required this.distanciaLlegada,
     required this.colorActivo,
     required this.colorInactivo,
     required this.colorPendiente,
@@ -17,6 +19,7 @@ class AppConfig {
   factory AppConfig.fromJson(Map<String, dynamic> json) {
     return AppConfig(
       frecuenciaTimer: json['frecuencia_timer'] ?? 20,
+      distanciaLlegada: json['distancia_llegada'] ?? 120,
       colorActivo: json['color_activo'] ?? '#2d2d8c',
       colorInactivo: json['color_inactivo'] ?? '#CFCFCF',
       colorPendiente: json['color_pendiente'] ?? '#FAA352',
