@@ -138,13 +138,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
           child: ElevatedButton(
             onPressed: () async {
               final selected = contacts
-                  .where(
-                    (c) =>
-                        c.selected &&
-                        c.celularFormateado != null &&
-                        c.celularFormateado!.isNotEmpty,
-                  )
-                  .map((c) => c.celularFormateado!)
+                  .where((c) => c.selected)
+                  .map((c) => c.celularFormateado.toString())
                   .toList();
 
               if (selected.isEmpty) {

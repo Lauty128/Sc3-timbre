@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui';
 import 'package:crypto/crypto.dart';
 
 String generarHashTelefono(String celularFormateado) {
@@ -65,4 +66,19 @@ String formatearDistancia(double distancia) {
   // Arriba de 100km → redondear cada 10km
   final r = (km / 10).round() * 10;
   return '$r km';
+}
+
+/** 
+ * Devolver color en base a hexadecimal
+*/
+Color colorFromHex(String hex) {
+  final buffer = StringBuffer();
+
+  if (hex.length == 7 || hex.length == 6) {
+    buffer.write('ff');
+  }
+
+  buffer.write(hex.replaceFirst('#', ''));
+
+  return Color(int.parse(buffer.toString(), radix: 16));
 }

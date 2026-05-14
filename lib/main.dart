@@ -1,4 +1,5 @@
 // Dependencias
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -6,7 +7,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/inicio.screen.dart';
 import 'screens/login.screen.dart';
 
-void main() {
+// Servicios
+import 'services/app_config.service.dart';
+
+void main() async {
+  // Cargar configuraciones desde la API
+  await AppConfigService.load();
+
+  // Ejecutar app
   runApp(const TimbreApp());
 }
 
