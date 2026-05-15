@@ -9,10 +9,15 @@ import 'screens/login.screen.dart';
 
 // Servicios
 import 'services/app_config.service.dart';
+import 'services/notification.service.dart';
 
 void main() async {
   // Cargar configuraciones desde la API
   await AppConfigService.load();
+
+  // Carga de los sonidos de notificaciones
+  WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService.init();
 
   // Ejecutar app
   runApp(const TimbreApp());

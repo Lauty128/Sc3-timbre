@@ -122,10 +122,14 @@ class TimbreService {
     }
   }
 
-  static Future<bool> eliminarSeguimiento(int idSeguimiento) async {
+  static Future<bool> eliminarSeguimiento(
+    int idSeguimiento,
+    int idUsuario,
+  ) async {
     final uri = Uri.https(_host, _path, {
       'fn': 'timEliminarSeguimiento',
       'idseguimiento': idSeguimiento.toString(),
+      'idusuario': idUsuario.toString(),
     });
 
     final res = await http.get(uri);
