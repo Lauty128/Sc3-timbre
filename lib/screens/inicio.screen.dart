@@ -157,6 +157,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
     trackings = await TimbreService.obtenerSeguimientos(idUsuario);
 
+    // Verificar si algun seguimiento llego
+    for (var tracking in trackings) {
+      final bool llego = (tiempoRelativo(tracking.fechaLlegada) != '');
+
+      if (llego && !_notificados.contains(tracking.id)) {
+        _notificados.add(tracking.id);
+
+        // Obtener nombre
+        String nombre =
+            (tracking.idUsuarioEmisor == idUsuario)
+                ? contactHashMap[tracking.telefonoReceptor] ?? 'Contacto'
+                : contactHashMap[tracking.telefonoEmisor] ?? 'Contacto';
+
+        // Ejecutar notificacion
+        NotificationService.mostrarLlegada(nombre: nombre);
+      }
+    }
+
     if (!mounted) return;
 
     setState(() => loading = false);
@@ -342,14 +360,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   String colorCard = config.colorActivo;
                   if (t.aceptado == 0) colorCard = config.colorPendiente;
                   if (llego) colorCard = config.colorFinalizado;
-
-                  // Detectar si algun seguimiento finalizo y emitir un sonido de notificacion
-                  if (llego && !_notificados.contains(t.id)) {
-                    _notificados.add(t.id);
-
-                    //FlutterRingtonePlayer().playNotification();
-                    NotificationService.mostrarLlegada(nombre: nombre);
-                  }
 
                   Widget card = Container(
                     decoration: BoxDecoration(
