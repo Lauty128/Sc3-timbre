@@ -7,17 +7,26 @@ class NotificationService {
   static Future<void> init() async {
     // Cofigurar
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const settings = InitializationSettings(android: android);
+    const ios = DarwinInitializationSettings();
+    const settings = InitializationSettings(android: android, iOS: ios);
 
     // Inicializar
     await _notifications.initialize(settings);
 
-    // 🔹 DESPUÉS pedir permisos
+    //-------- DESPUÉS pedir permisos
+    /// 🔹 ANDROID 13+
     await _notifications
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >()
         ?.requestNotificationsPermission();
+
+    /// 🔹 IOS
+    await _notifications
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >()
+        ?.requestPermissions(alert: true, badge: true, sound: true);
   }
 
   static Future<void> mostrarLlegada({required String nombre}) async {
@@ -36,7 +45,19 @@ class NotificationService {
       //sound: RawResourceAndroidNotificationSound('pocardo'),
     );
 
-    const details = NotificationDetails(android: androidDetails);
+    /// IOS
+    const iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+
+      // sound: 'timbre.wav',
+    );
+
+    const details = NotificationDetails(
+      android: androidDetails,
+      iOS: iosDetails,
+    );
 
     // Generar id unico de la instancia de notificaiones
     final id = DateTime.now().millisecondsSinceEpoch ~/ 1000;
