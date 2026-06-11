@@ -12,7 +12,7 @@ import 'services/app_config.service.dart';
 import 'services/notification.service.dart';
 
 void main() async {
-  // Cargar configuraciones desde la API
+  // Cargar configuraciones desde la APIxcworkspace
   await AppConfigService.load();
 
   // Carga de los sonidos de notificaciones
@@ -30,10 +30,7 @@ class TimbreApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Timbre App',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: Color.fromRGBO(145, 169, 62, 1),
-      ),
+      theme: ThemeData(useMaterial3: true, colorSchemeSeed: Color.fromRGBO(145, 169, 62, 1)),
       home: const SessionValidator(),
       debugShowCheckedModeBanner: false,
     );
