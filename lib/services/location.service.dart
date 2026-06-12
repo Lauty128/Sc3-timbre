@@ -27,6 +27,14 @@ class LocationService {
         return false;
       }
 
+      /// Pedir permiso "always" para uso en segundo plano (WorkManager)
+      if (permission == LocationPermission.whileInUse) {
+        permission = await Geolocator.requestPermission();
+        // Si no otorga "always", igual continuamos con whileInUse
+        // El background puede fallar, pero el foreground seguirá funcionando
+        debugPrint('Permiso de ubicación: $permission');
+      }
+
       // Obtener ubicacion actual
       _current = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,

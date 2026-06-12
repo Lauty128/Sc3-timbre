@@ -88,12 +88,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     borderRadius: BorderRadius.circular(6.0),
                   ),
                 ),
-                child: _loading
-                    ? const CircularProgressIndicator()
-                    : const Text(
-                        'Enviar código',
-                        style: TextStyle(fontSize: 19),
-                      ),
+                child:
+                    _loading
+                        ? const CircularProgressIndicator()
+                        : const Text(
+                          'Enviar código',
+                          style: TextStyle(fontSize: 19),
+                        ),
               ),
             ),
           ],
