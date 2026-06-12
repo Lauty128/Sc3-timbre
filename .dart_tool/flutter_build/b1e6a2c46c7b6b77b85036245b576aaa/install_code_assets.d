@@ -1,0 +1,1 @@
+ /Users/sc3/Documents/Flutter\ Proyects/timbre/.dart_tool/flutter_build/b1e6a2c46c7b6b77b85036245b576aaa/native_assets.json:  /Users/sc3/Documents/Flutter\ Proyects/timbre/.dart_tool/hooks_runner/shared/objective_c/build/c43ab5f317/objective_c.dylib
