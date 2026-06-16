@@ -137,4 +137,20 @@ class TimbreService {
 
     return (json['data'] != null);
   }
+
+  static Future<bool> eliminarCuenta(int idUsuario) async {
+    final uri = Uri.https(_host, _path, {
+      'fn': 'timEliminarCuenta',
+      'idusuario': idUsuario.toString(),
+    });
+
+    try {
+      final res = await http.get(uri);
+      final json = jsonDecode(res.body);
+      return (json['data'] != null && json['success'] == true);
+    } catch (e) {
+      debugPrint('Error al eliminar cuenta: $e');
+      return false;
+    }
+  }
 }

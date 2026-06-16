@@ -201,6 +201,82 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// ==========================
+  /// ELIMINAR CUENTA
+  /// ==========================
+  Future<void> _confirmarEliminarCuenta() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: Colors.red),
+              SizedBox(width: 8),
+              Text('Eliminar cuenta'),
+            ],
+          ),
+          content: const Text(
+            '¿Estás seguro de que deseas eliminar tu cuenta?\n\n'
+            'Esta acción es definitiva y borrará de forma permanente tus datos, contactos asociados y todos los seguimientos. No podrás deshacer esta acción.',
+          ),
+          actions: [
+            TextButton(
+              child: const Text('Cancelar'),
+              onPressed: () => Navigator.of(context).pop(false),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Eliminar cuenta'),
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirm == true && mounted) {
+      setState(() => loading = true);
+      final ok = await TimbreService.eliminarCuenta(idUsuario ?? 0);
+      
+      if (!mounted) return;
+      setState(() => loading = false);
+
+      if (ok) {
+        // Deslogueo local completo
+        _trackingTimer?.cancel();
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('user_hash');
+        await prefs.remove('idusuario');
+
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Tu cuenta ha sido eliminada correctamente.'),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+          (_) => false,
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No se pudo eliminar la cuenta. Inténtalo de nuevo más tarde.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  /// ==========================
   /// RESPONDER SEGUIMIENTO
   /// ==========================
   Future<void> _resolverSeguimiento(int idSeguimiento, bool aceptado) async {
@@ -312,10 +388,41 @@ class _HomeScreenState extends State<HomeScreen> {
             color: Colors.white,
             onPressed: () => _loadTrackings(showLoading: true),
           ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            color: Colors.white,
-            onPressed: _logout,
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert, color: Colors.white),
+            tooltip: 'Opciones',
+            onSelected: (value) {
+              if (value == 'logout') {
+                _logout();
+              } else if (value == 'delete_account') {
+                _confirmarEliminarCuenta();
+              }
+            },
+            itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+              const PopupMenuItem<String>(
+                value: 'logout',
+                child: Row(
+                  children: [
+                    Icon(Icons.logout, color: Colors.black87),
+                    SizedBox(width: 8),
+                    Text('Cerrar sesión'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem<String>(
+                value: 'delete_account',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_forever, color: Colors.red),
+                    SizedBox(width: 8),
+                    Text(
+                      'Eliminar cuenta',
+                      style: TextStyle(color: Colors.red),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
