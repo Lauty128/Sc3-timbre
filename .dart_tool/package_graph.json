@@ -5,7 +5,7 @@
   "packages": [
     {
       "name": "timbre",
-      "version": "1.0.0+1",
+      "version": "1.0.0+2",
       "dependencies": [
         "crypto",
         "cupertino_icons",
@@ -19,7 +19,8 @@
         "flutter_ringtone_player",
         "geolocator",
         "http",
-        "shared_preferences"
+        "shared_preferences",
+        "workmanager"
       ],
       "devDependencies": [
         "flutter_lints",
@@ -55,6 +56,13 @@
       "name": "cupertino_icons",
       "version": "1.0.9",
       "dependencies": []
+    },
+    {
+      "name": "workmanager",
+      "version": "0.7.0",
+      "dependencies": [
+        "flutter"
+      ]
     },
     {
       "name": "flutter_ringtone_player",
