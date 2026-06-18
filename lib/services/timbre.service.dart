@@ -8,10 +8,12 @@ import 'package:geolocator/geolocator.dart';
 import '../models/seguimiento.model.dart';
 // Servicios
 import '../services/location.service.dart';
+// Config
+import '../config/constants.dart';
 
 class TimbreService {
-  static const _host = 'timbre.sc3.com.ar';
-  static const _path = '/api/app-tim-api.php';
+  static const _host = AppConstants.apiHost;
+  static const _path = AppConstants.apiPath;
 
   static Future<List<TimbreTracking>> obtenerSeguimientos(int idUsuario) async {
     final uri = Uri.https(_host, _path, {
@@ -43,7 +45,7 @@ class TimbreService {
         desiredAccuracy: LocationAccuracy.high,
       );
 
-      final uri = Uri.https('timbre.sc3.com.ar', '/api/app-tim-api.php', {
+      final uri = Uri.https(_host, _path, {
         'fn': 'timActualizarUbicacion',
         'idusuario': idUsuario.toString(),
         'lat': position.latitude.toString(),

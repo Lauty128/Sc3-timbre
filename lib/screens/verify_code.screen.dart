@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'inicio.screen.dart';
+import '../config/constants.dart';
 
 class VerifyCodeScreen extends StatefulWidget {
   final String idUser;
@@ -29,11 +30,15 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
 
     setState(() => _loading = true);
 
-    final uri = Uri.https('timbre.sc3.com.ar', '/api/app-tim-api.php', {
-      'fn': 'timVerificarCodigo',
-      'iduser': widget.idUser,
-      'codigo': code,
-    });
+    final uri = Uri.https(
+      AppConstants.apiHost,
+      AppConstants.apiPath,
+      {
+        'fn': 'timVerificarCodigo',
+        'iduser': widget.idUser,
+        'codigo': code,
+      },
+    );
 
     try {
       final res = await http.get(uri);

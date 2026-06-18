@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'verify_code.screen.dart';
+import '../config/constants.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -21,10 +22,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _loading = true);
 
-    final uri = Uri.https('timbre.sc3.com.ar', '/api/app-tim-api.php', {
-      'fn': 'timLogin',
-      'telefono': phone,
-    });
+    final uri = Uri.https(
+      AppConstants.apiHost,
+      AppConstants.apiPath,
+      {
+        'fn': 'timLogin',
+        'telefono': phone,
+      },
+    );
 
     try {
       final res = await http.get(uri);

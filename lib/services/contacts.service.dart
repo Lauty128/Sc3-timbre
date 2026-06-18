@@ -7,13 +7,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/contacto.model.dart';
 // Utils
 import '../utils/index.utils.dart';
+// Config
+import '../config/constants.dart';
 
 class ContactsService {
   static const _cacheKey = 'cached_valid_contacts';
   static const _cacheTimeKey = 'cached_valid_contacts_time';
-
-  static const _host = 'timbre.sc3.com.ar';
-  static const _path = '/api/app-tim-api.php';
 
   /// ==========================
   /// PUBLICO
@@ -116,10 +115,14 @@ class ContactsService {
       // Actualizar estado del progreso de lotes
       onProgress?.call(i + 1, chunks.length);
 
-      final uri = Uri.https(_host, _path, {
-        'fn': 'timValidarContactos',
-        'celulares': chunk.join('||'),
-      });
+      final uri = Uri.https(
+        AppConstants.apiHost,
+        AppConstants.apiPath,
+        {
+          'fn': 'timValidarContactos',
+          'celulares': chunk.join('||'),
+        },
+      );
 
       try {
         final res = await http.get(uri);
