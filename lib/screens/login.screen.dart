@@ -33,10 +33,16 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       final res = await http.get(uri);
+      if (!mounted) return;
+
+      if (res.statusCode != 200) {
+        _error('Error del servidor: Código ${res.statusCode}');
+        setState(() => _loading = false);
+        return;
+      }
+
       final json = jsonDecode(res.body);
       debugPrint(json.toString());
-
-      if (!mounted) return;
 
       if (json['data'] != null) {
         final idUser = json['data']['idusuario'].toString();
@@ -49,10 +55,11 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
       } else {
-        _error('No se pudo enviar el código');
+        _error(json['error'] ?? 'No se pudo enviar el código');
       }
-    } catch (_) {
-      _error('Error de conexión');
+    } catch (e, stack) {
+      debugPrint('❌ LOGIN ERROR: $e\n$stack');
+      _error('Error de conexión: $e');
     }
 
     setState(() => _loading = false);
@@ -69,40 +76,43 @@ class _LoginScreenState extends State<LoginScreen> {
         title: const Text('Login', style: TextStyle(color: Colors.white)),
         backgroundColor: Color.fromRGBO(44, 45, 139, 1),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            TextField(
-              controller: _phoneController,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Teléfono',
-                hintText: 'Cod. área + número',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _loading ? null : _login,
-                style: ElevatedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6.0),
-                  ),
+      body: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              TextField(
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'Teléfono',
+                  hintText: 'Cod. área + número',
+                  border: OutlineInputBorder(),
                 ),
-                child:
-                    _loading
-                        ? const CircularProgressIndicator()
-                        : const Text(
-                          'Enviar código',
-                          style: TextStyle(fontSize: 19),
-                        ),
               ),
-            ),
-          ],
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _loading ? null : _login,
+                  style: ElevatedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6.0),
+                    ),
+                  ),
+                  child:
+                      _loading
+                          ? const CircularProgressIndicator()
+                          : const Text(
+                            'Enviar código',
+                            style: TextStyle(fontSize: 19),
+                          ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -12,8 +12,8 @@ import '../services/location.service.dart';
 import '../config/constants.dart';
 
 class TimbreService {
-  static const _host = AppConstants.apiHost;
-  static const _path = AppConstants.apiPath;
+  static final String _host = AppConstants.apiHost;
+  static final String _path = AppConstants.apiPath;
 
   static Future<List<TimbreTracking>> obtenerSeguimientos(int idUsuario) async {
     final uri = Uri.https(_host, _path, {

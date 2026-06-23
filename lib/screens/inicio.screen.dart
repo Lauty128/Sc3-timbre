@@ -359,8 +359,9 @@ class _HomeScreenState extends State<HomeScreen> {
       /// ==========================
       /// BODY
       /// ==========================
-      body:
-          loading
+      body: SafeArea(
+        top: false,
+        child: loading
               ? const Center(child: CircularProgressIndicator())
               : trackings.isEmpty
               ? const Center(
@@ -629,6 +630,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   return card;
                 },
               ),
+      ),
 
       /// ==========================
       /// FAB

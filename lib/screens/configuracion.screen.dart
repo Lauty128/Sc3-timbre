@@ -102,27 +102,30 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
       ),
       body: Stack(
         children: [
-          ListView(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            children: [
-              ListTile(
-                leading: const Icon(Icons.delete_forever, color: Colors.red, size: 28),
-                title: const Text(
-                  'Eliminar mi cuenta',
-                  style: TextStyle(
-                    color: Colors.red,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 16,
+          SafeArea(
+            top: false,
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.delete_forever, color: Colors.red, size: 28),
+                  title: const Text(
+                    'Eliminar mi cuenta',
+                    style: TextStyle(
+                      color: Colors.red,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
                   ),
+                  subtitle: const Text(
+                    'Borra permanentemente tu usuario, contactos y seguimientos',
+                    style: TextStyle(fontSize: 13),
+                  ),
+                  onTap: _confirmarEliminarCuenta,
                 ),
-                subtitle: const Text(
-                  'Borra permanentemente tu usuario, contactos y seguimientos',
-                  style: TextStyle(fontSize: 13),
-                ),
-                onTap: _confirmarEliminarCuenta,
-              ),
-              const Divider(indent: 16, endIndent: 16),
-            ],
+                const Divider(indent: 16, endIndent: 16),
+              ],
+            ),
           ),
           if (loading)
             Container(

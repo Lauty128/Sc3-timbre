@@ -42,6 +42,14 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
 
     try {
       final res = await http.get(uri);
+      if (!mounted) return;
+
+      if (res.statusCode != 200) {
+        _error('Error del servidor: Código ${res.statusCode}');
+        setState(() => _loading = false);
+        return;
+      }
+
       final json = jsonDecode(res.body);
 
       // Si 'data' no es null significa que la validacion paso
@@ -61,10 +69,11 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
           (_) => false,
         );
       } else {
-        _error('Código incorrecto');
+        _error(json['error'] ?? 'Código incorrecto');
       }
-    } catch (_) {
-      _error('Error de conexión');
+    } catch (e, stack) {
+      debugPrint('❌ VERIFY ERROR: $e\n$stack');
+      _error('Error de conexión: $e');
     }
 
     setState(() => _loading = false);
@@ -85,39 +94,42 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
         iconTheme: const IconThemeData(color: Colors.white),
         backgroundColor: Color.fromRGBO(44, 45, 139, 1),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text('Celular: ' + widget.celular, style: TextStyle(fontSize: 18)),
-            const SizedBox(height: 20),
-            TextField(
-              controller: _codeController,
-              keyboardType: TextInputType.number,
-              maxLength: 4,
-              decoration: const InputDecoration(
-                labelText: 'Código (4 dígitos)',
-                border: OutlineInputBorder(),
-                counterText: '',
-              ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _loading ? null : _verify,
-                style: ElevatedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6.0),
-                  ),
+      body: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('Celular: ' + widget.celular, style: TextStyle(fontSize: 18)),
+              const SizedBox(height: 20),
+              TextField(
+                controller: _codeController,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+                decoration: const InputDecoration(
+                  labelText: 'Código (4 dígitos)',
+                  border: OutlineInputBorder(),
+                  counterText: '',
                 ),
-                child: _loading
-                    ? const CircularProgressIndicator()
-                    : const Text('Verificar', style: TextStyle(fontSize: 19)),
               ),
-            ),
-          ],
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _loading ? null : _verify,
+                  style: ElevatedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6.0),
+                    ),
+                  ),
+                  child: _loading
+                      ? const CircularProgressIndicator()
+                      : const Text('Verificar', style: TextStyle(fontSize: 19)),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
