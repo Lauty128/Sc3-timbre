@@ -16,7 +16,7 @@ import 'package:timbre/services/contacts.service.dart';
 import '../services/timbre.service.dart';
 import '../services/location.service.dart';
 import '../services/app_config.service.dart';
-import '../services/notification.service.dart';
+import '../services/firebase_notification.service.dart';
 
 // Modelos
 import '../models/seguimiento.model.dart';
@@ -165,14 +165,13 @@ class _HomeScreenState extends State<HomeScreen> {
       if (llego && !_notificados.contains(tracking.id)) {
         _notificados.add(tracking.id);
 
-        // Obtener nombre
+        // Obtener nombre (Comentado: se maneja vía Push FCM desde el servidor)
+        /*
         String nombre =
             (tracking.idUsuarioEmisor == idUsuario)
                 ? contactHashMap[tracking.telefonoReceptor] ?? 'Contacto'
                 : contactHashMap[tracking.telefonoEmisor] ?? 'Contacto';
-
-        // Ejecutar notificacion
-        NotificationService.mostrarLlegada(nombre: nombre);
+        */
       }
     }
 
@@ -188,6 +187,12 @@ class _HomeScreenState extends State<HomeScreen> {
     _trackingTimer?.cancel();
 
     final prefs = await SharedPreferences.getInstance();
+    final idUsuario = prefs.getInt('idusuario');
+
+    if (idUsuario != null) {
+      // Intentar desvincular el token de este dispositivo en el servidor antes de borrar la sesión local
+      await FirebaseNotificationService.desvincularTokenEnServidor(idUsuario: idUsuario);
+    }
 
     await prefs.remove('user_hash');
     await prefs.remove('idusuario');

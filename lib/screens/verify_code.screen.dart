@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'inicio.screen.dart';
 import '../config/constants.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import '../services/firebase_notification.service.dart';
 
 class VerifyCodeScreen extends StatefulWidget {
   final String idUser;
@@ -62,6 +64,19 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('user_hash', hash);
         await prefs.setInt('idusuario', idusuario);
+
+        // Registrar token FCM en el servidor
+        try {
+          final token = await FirebaseMessaging.instance.getToken();
+          if (token != null) {
+            await FirebaseNotificationService.registrarTokenEnServidor(
+              idUsuario: idusuario,
+              token: token,
+            );
+          }
+        } catch (e) {
+          debugPrint('❌ Error al obtener/registrar FCM token en login: $e');
+        }
 
         Navigator.pushAndRemoveUntil(
           context,

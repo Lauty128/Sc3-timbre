@@ -64,4 +64,33 @@ class NotificationService {
 
     await _notifications.show(id, 'Timbre', '$nombre llegó al lugar', details);
   }
+
+  static Future<void> mostrarNotificacion({
+    required String titulo,
+    required String cuerpo,
+  }) async {
+    const androidDetails = AndroidNotificationDetails(
+      'timbre_general_v0.1',
+      'General',
+      channelDescription: 'Notificaciones generales',
+      importance: Importance.max,
+      priority: Priority.high,
+      playSound: true,
+    );
+
+    const iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+    );
+
+    const details = NotificationDetails(
+      android: androidDetails,
+      iOS: iosDetails,
+    );
+
+    final id = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+
+    await _notifications.show(id, titulo, cuerpo, details);
+  }
 }

@@ -42,6 +42,8 @@ dependencies:
   flutter_animate: ^4.5.0
   flutter_ringtone_player: ^4.0.0
   workmanager: ^0.7.0
+  firebase_core: ^4.0.0
+  firebase_messaging: ^16.0.0
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
