@@ -13,9 +13,6 @@ import 'services/app_config.service.dart';
 import 'services/notification.service.dart';
 import 'services/firebase_notification.service.dart';
 
-// Background
-//import 'background/workmanager.callback.dart';
-
 /** 
 * Iniciar notificaciones obteniendo el token del usuario para poder enviar notificaciones por Firebase
 */

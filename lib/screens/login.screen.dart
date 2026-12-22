@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'verify_code.screen.dart';
+import 'politica_privacidad.screen.dart';
 import '../config/constants.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -110,6 +111,18 @@ class _LoginScreenState extends State<LoginScreen> {
                             style: TextStyle(fontSize: 19),
                           ),
                 ),
+              ),
+              const SizedBox(height: 16),
+              TextButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const PoliticaPrivacidadScreen(),
+                    ),
+                  );
+                },
+                child: const Text('Política de Privacidad'),
               ),
             ],
           ),

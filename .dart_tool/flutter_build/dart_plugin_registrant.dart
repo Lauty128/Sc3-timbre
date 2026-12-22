@@ -6,11 +6,9 @@
 // @dart = 3.7
 
 import 'dart:io'; // flutter_ignore: dart_io_import.
-import 'package:flutter_background_service_android/flutter_background_service_android.dart' as flutter_background_service_android;
 import 'package:geolocator_android/geolocator_android.dart' as geolocator_android;
 import 'package:path_provider_android/path_provider_android.dart' as path_provider_android;
 import 'package:shared_preferences_android/shared_preferences_android.dart' as shared_preferences_android;
-import 'package:flutter_background_service_ios/flutter_background_service_ios.dart' as flutter_background_service_ios;
 import 'package:geolocator_apple/geolocator_apple.dart' as geolocator_apple;
 import 'package:path_provider_foundation/path_provider_foundation.dart' as path_provider_foundation;
 import 'package:shared_preferences_foundation/shared_preferences_foundation.dart' as shared_preferences_foundation;
@@ -29,15 +27,6 @@ class _PluginRegistrant {
   @pragma('vm:entry-point')
   static void register() {
     if (Platform.isAndroid) {
-      try {
-        flutter_background_service_android.FlutterBackgroundServiceAndroid.registerWith();
-      } catch (err) {
-        print(
-          '`flutter_background_service_android` threw an error: $err. '
-          'The app may not function as expected until you remove this plugin from pubspec.yaml'
-        );
-      }
-
       try {
         geolocator_android.GeolocatorAndroid.registerWith();
       } catch (err) {
@@ -66,15 +55,6 @@ class _PluginRegistrant {
       }
 
     } else if (Platform.isIOS) {
-      try {
-        flutter_background_service_ios.FlutterBackgroundServiceIOS.registerWith();
-      } catch (err) {
-        print(
-          '`flutter_background_service_ios` threw an error: $err. '
-          'The app may not function as expected until you remove this plugin from pubspec.yaml'
-        );
-      }
-
       try {
         geolocator_apple.GeolocatorApple.registerWith();
       } catch (err) {

@@ -158,30 +158,6 @@
       "languageVersion": "2.17"
     },
     {
-      "name": "flutter_background_service",
-      "rootUri": "file:///C:/Users/Lautaro/AppData/Local/Pub/Cache/hosted/pub.dev/flutter_background_service-5.1.0",
-      "packageUri": "lib/",
-      "languageVersion": "2.17"
-    },
-    {
-      "name": "flutter_background_service_android",
-      "rootUri": "file:///C:/Users/Lautaro/AppData/Local/Pub/Cache/hosted/pub.dev/flutter_background_service_android-6.3.1",
-      "packageUri": "lib/",
-      "languageVersion": "2.17"
-    },
-    {
-      "name": "flutter_background_service_ios",
-      "rootUri": "file:///C:/Users/Lautaro/AppData/Local/Pub/Cache/hosted/pub.dev/flutter_background_service_ios-5.0.3",
-      "packageUri": "lib/",
-      "languageVersion": "2.17"
-    },
-    {
-      "name": "flutter_background_service_platform_interface",
-      "rootUri": "file:///C:/Users/Lautaro/AppData/Local/Pub/Cache/hosted/pub.dev/flutter_background_service_platform_interface-5.1.2",
-      "packageUri": "lib/",
-      "languageVersion": "2.17"
-    },
-    {
       "name": "flutter_contacts",
       "rootUri": "file:///C:/Users/Lautaro/AppData/Local/Pub/Cache/hosted/pub.dev/flutter_contacts-1.1.9+2",
       "packageUri": "lib/",
@@ -576,12 +552,6 @@
       "rootUri": "file:///C:/Users/Lautaro/AppData/Local/Pub/Cache/hosted/pub.dev/web-1.1.1",
       "packageUri": "lib/",
       "languageVersion": "3.4"
-    },
-    {
-      "name": "workmanager",
-      "rootUri": "file:///C:/Users/Lautaro/AppData/Local/Pub/Cache/hosted/pub.dev/workmanager-0.7.0",
-      "packageUri": "lib/",
-      "languageVersion": "3.2"
     },
     {
       "name": "xdg_directories",

@@ -28,7 +28,7 @@ class ContactsService {
     }
 
     /// Permisos
-    if (!await FlutterContacts.requestPermission()) {
+    if (!await FlutterContacts.requestPermission(readonly: true)) {
       return [];
     }
 

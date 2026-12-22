@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/timbre.service.dart';
 import 'login.screen.dart';
+import 'politica_privacidad.screen.dart';
 
 class ConfiguracionScreen extends StatefulWidget {
   final int idUsuario;
@@ -107,6 +108,34 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 12),
               children: [
+                ListTile(
+                  leading: const Icon(
+                    Icons.privacy_tip_outlined,
+                    color: Color.fromRGBO(44, 45, 139, 1),
+                    size: 28,
+                  ),
+                  title: const Text(
+                    'Política de Privacidad',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Cómo recopilamos, usamos y protegemos tus datos',
+                    style: TextStyle(fontSize: 13),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const PoliticaPrivacidadScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(indent: 16, endIndent: 16),
                 ListTile(
                   leading: const Icon(Icons.delete_forever, color: Colors.red, size: 28),
                   title: const Text(
