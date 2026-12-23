@@ -1,9 +1,6 @@
 // Dependencias
-// ignore_for_file: deprecated_member_use
-
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Pantallas
@@ -20,6 +17,10 @@ import '../services/firebase_notification.service.dart';
 
 // Modelos
 import '../models/seguimiento.model.dart';
+
+// Widgets
+import '../widgets/tracking_card.widget.dart';
+import '../widgets/sc3_footer.widget.dart';
 
 // Utilidades
 import '../utils/index.utils.dart';
@@ -384,31 +385,86 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// ==========================
-  /// ELIMINAR SEGUIMIENTO
+  /// ELIMINAR / CANCELAR SEGUIMIENTO
   /// ==========================
-  Future<void> _eliminarSeguimiento(int idSeguimiento) async {
+  Future<void> _eliminarSeguimiento(
+    int idSeguimiento, {
+    bool esCancelacion = false,
+  }) async {
+    if (loading) return;
+    setState(() => loading = true);
+
     final ok = await TimbreService.eliminarSeguimiento(
       idSeguimiento,
       idUsuario ?? 0,
     );
 
-    if (ok && mounted) {
+    if (!mounted) return;
+
+    if (ok) {
       await _loadTrackings(showLoading: true);
+    } else {
+      setState(() => loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            esCancelacion
+                ? 'No se pudo cancelar la solicitud. Intentá de nuevo.'
+                : 'No se pudo eliminar el seguimiento. Intentá de nuevo.',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 
   /// ==========================
-  /// DIALOG CONFIRM
+  /// DIALOGS CONFIRM
   /// ==========================
-  Future<bool?> _confirmEliminarSeguimiento(BuildContext context) {
+  Future<bool?> _confirmCancelarSolicitud(
+    BuildContext context,
+    String nombre,
+  ) {
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Cancelar solicitud'),
+          content: Text(
+            '¿Querés cancelar la solicitud de seguimiento enviada a $nombre?',
+          ),
+          actions: [
+            TextButton(
+              child: const Text('Volver'),
+              onPressed: () => Navigator.of(context).pop(false),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              child: const Text(
+                'Cancelar solicitud',
+                style: TextStyle(color: Colors.white),
+              ),
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<bool?> _confirmEliminarSeguimiento(
+    BuildContext context,
+    String nombre,
+  ) {
     return showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (context) {
         return AlertDialog(
           title: const Text('Eliminar seguimiento'),
-          content: const Text(
-            '¿Estás seguro que querés eliminar este seguimiento?\n\n'
+          content: Text(
+            '¿Estás seguro que querés eliminar el seguimiento con $nombre?\n\n'
             'Esta acción no se puede deshacer.',
           ),
           actions: [
@@ -468,6 +524,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     //_notificados.clear();
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF6F7FB),
       appBar: AppBar(
         backgroundColor: const Color.fromRGBO(44, 45, 139, 1),
         title: const Text(
@@ -527,6 +584,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       /// ==========================
       body: SafeArea(
         top: false,
+        bottom: false,
         child: Column(
           children: [
             ValueListenableBuilder<bool>(
@@ -630,273 +688,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ? const Center(
                         child: Text(
                           'No hay seguimientos activos',
-                          style: TextStyle(fontSize: 18),
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: Color(0xFF6B7280),
+                          ),
                         ),
                       )
-                      : GridView.builder(
-                padding: const EdgeInsets.all(12),
-                itemCount: trackings.length,
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 300,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 0.62,
-                ),
-                itemBuilder: (_, i) {
-                  final t = trackings[i];
-
-                  final bool mostrarAcciones =
-                      (t.aceptado == 0) && t.idUsuarioReceptor == idUsuario;
-
-                  final bool esEmisor = (t.idUsuarioEmisor == idUsuario);
-                  final bool puedeEliminar = (t.aceptado != 0);
-                  final bool llego = (tiempoRelativo(t.fechaLlegada) != '');
-
-                  final String nombre =
-                      esEmisor
-                          ? contactHashMap[t.telefonoReceptor] ?? 'Contacto'
-                          : contactHashMap[t.telefonoEmisor] ?? 'Contacto';
-
-                  String colorCard = config.colorActivo;
-                  if (t.aceptado == 0) colorCard = config.colorPendiente;
-                  if (llego) colorCard = config.colorFinalizado;
-
-                  Widget card = Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(5),
-                      color: colorFromHex(colorCard),
-                      boxShadow: [
-                        BoxShadow(
-                          // ignore: duplicate_ignore
-                          // ignore: deprecated_member_use
-                          color: Colors.black.withOpacity(.12),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          /// HEADER
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  nombre,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 20),
-
-                          /// DISTANCIA
-                          if (t.aceptado == 1)
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Distancia',
-                                  style: TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 13,
-                                  ),
-                                ),
-
-                                const SizedBox(height: 4),
-
-                                Text(
-                                  formatearDistancia(
-                                    t.distancia,
-                                    config.distanciaLlegada,
-                                  ),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                          /// PENDIENTE
-                          if (t.aceptado == 0)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(.18),
-                                borderRadius: BorderRadius.circular(30),
-                              ),
-                              child: const Text(
-                                'Pendiente',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-
-                          const Spacer(),
-
-                          /// ACTUALIZACIÓN
-                          if (t.aceptado == 1)
-                            Text(
-                              tiempoRelativo(t.actualizacion),
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 15,
-                              ),
-                            ),
-
-                          const SizedBox(height: 12),
-
-                          /// FOOTER
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              /// BADGE ESTADO
-                              (t.aceptado == 1)
-                                  ? Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 6,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(.18),
-                                      borderRadius: BorderRadius.circular(5),
-                                    ),
-                                    child: Text(
-                                      'Activo',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  )
-                                  : Container(),
-
-                              /// BOTONES
-                              Row(
-                                children: [
-                                  if (mostrarAcciones) ...[
-                                    InkWell(
-                                      borderRadius: BorderRadius.circular(30),
-                                      onTap:
-                                          () =>
-                                              _resolverSeguimiento(t.id, false),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(8),
-                                        decoration: BoxDecoration(
-                                          color: Colors.red.withOpacity(.20),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(
-                                          Icons.close,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-
-                                    const SizedBox(width: 10),
-
-                                    InkWell(
-                                      borderRadius: BorderRadius.circular(30),
-                                      onTap:
-                                          () =>
-                                              _resolverSeguimiento(t.id, true),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(8),
-                                        decoration: BoxDecoration(
-                                          color: Colors.green.withOpacity(.20),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(
-                                          Icons.check,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-
-                                  if (puedeEliminar) ...[
-                                    if (mostrarAcciones)
-                                      const SizedBox(width: 10),
-
-                                    InkWell(
-                                      borderRadius: BorderRadius.circular(30),
-                                      onTap: () async {
-                                        final confirm =
-                                            await _confirmEliminarSeguimiento(
-                                              context,
-                                            );
-
-                                        if (confirm == true) {
-                                          _eliminarSeguimiento(t.id);
-                                        }
-                                      },
-                                      child: Container(
-                                        padding: const EdgeInsets.all(8),
-                                        decoration: BoxDecoration(
-                                          color: Colors.black.withOpacity(.18),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(
-                                          Icons.delete,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-
-                  if (llego) {
-                    card = card
-                        .animate(
-                          onPlay:
-                              (controller) => controller.repeat(
-                                period: const Duration(seconds: 3),
-                              ),
-                        )
-                        .rotate(begin: 0, end: -0.003, duration: 20.ms)
-                        .then()
-                        .rotate(begin: -0.003, end: 0.003, duration: 20.ms)
-                        .then()
-                        .rotate(begin: 0.003, end: -0.003, duration: 20.ms)
-                        .then()
-                        .rotate(begin: -0.003, end: 0.003, duration: 20.ms)
-                        .then()
-                        .rotate(begin: 0.003, end: 0, duration: 20.ms)
-                        // pausa
-                        .then(delay: const Duration(seconds: 2));
-                  }
-
-                  return card;
-                },
-              ),
+                      : _buildTrackingsList(),
             ),
           ],
         ),
       ),
+
+      bottomNavigationBar: const Sc3Footer(),
 
       /// ==========================
       /// FAB
@@ -915,6 +719,84 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             }
           });
         },
+      ),
+    );
+  }
+
+  Widget _buildTrackingsList() {
+    final activos = trackings.where((t) => t.aceptado != 0).toList();
+    final pendientes = trackings.where((t) => t.aceptado == 0).toList();
+
+    final colorActivo = colorFromHex(config.colorActivo);
+    final colorPendiente = colorFromHex(config.colorPendiente);
+    final colorFinalizado = colorFromHex(config.colorFinalizado);
+
+    Widget buildCard(TimbreTracking t) {
+      final bool esEmisor = (t.idUsuarioEmisor == idUsuario);
+      final String nombre =
+          esEmisor
+              ? contactHashMap[t.telefonoReceptor] ?? 'Contacto'
+              : contactHashMap[t.telefonoEmisor] ?? 'Contacto';
+
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: TrackingCard(
+          tracking: t,
+          nombre: nombre,
+          esEmisor: esEmisor,
+          distanciaLlegada: config.distanciaLlegada,
+          colorActivo: colorActivo,
+          colorPendiente: colorPendiente,
+          colorFinalizado: colorFinalizado,
+          onAceptar: () => _resolverSeguimiento(t.id, true),
+          onRechazar: () => _resolverSeguimiento(t.id, false),
+          onCancelar: () async {
+            final confirm = await _confirmCancelarSolicitud(context, nombre);
+            if (confirm == true) {
+              _eliminarSeguimiento(t.id, esCancelacion: true);
+            }
+          },
+          onEliminar: () async {
+            final confirm = await _confirmEliminarSeguimiento(context, nombre);
+            if (confirm == true) {
+              _eliminarSeguimiento(t.id);
+            }
+          },
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: () => _loadTrackings(showLoading: false),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 88),
+        children: [
+          if (activos.isNotEmpty) ...[
+            _buildSectionHeader('ACTIVOS (${activos.length})'),
+            ...activos.map(buildCard),
+          ],
+          if (pendientes.isNotEmpty) ...[
+            if (activos.isNotEmpty) const SizedBox(height: 8),
+            _buildSectionHeader('PENDIENTES (${pendientes.length})'),
+            ...pendientes.map(buildCard),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 2, bottom: 8),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFF6B7280),
+          letterSpacing: 0.7,
+        ),
       ),
     );
   }

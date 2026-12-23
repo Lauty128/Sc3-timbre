@@ -4,6 +4,7 @@ import '../services/timbre.service.dart';
 import '../services/location.service.dart';
 import 'login.screen.dart';
 import 'politica_privacidad.screen.dart';
+import '../widgets/sc3_footer.widget.dart';
 
 class ConfiguracionScreen extends StatefulWidget {
   final int idUsuario;
@@ -109,6 +110,7 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
         children: [
           SafeArea(
             top: false,
+            bottom: false,
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 12),
               children: [
@@ -173,6 +175,7 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
             ),
         ],
       ),
+      bottomNavigationBar: const Sc3Footer(),
     );
   }
 }

@@ -29,7 +29,7 @@ class AppConfig {
       colorActivo: json['color_activo'] ?? '#2d2d8c',
       colorInactivo: json['color_inactivo'] ?? '#CFCFCF',
       colorPendiente: json['color_pendiente'] ?? '#FAA352',
-      colorFinalizado: json['color_finalizado'] ?? '#a8be34 ',
+      colorFinalizado: json['color_finalizado'] ?? '#a8be34',
     );
   }
 }

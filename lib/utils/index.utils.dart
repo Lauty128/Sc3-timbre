@@ -72,13 +72,14 @@ String formatearDistancia(double distancia, double maximaLlegada) {
  * Devolver color en base a hexadecimal
 */
 Color colorFromHex(String hex) {
+  final cleaned = hex.trim().replaceFirst('#', '');
   final buffer = StringBuffer();
 
-  if (hex.length == 7 || hex.length == 6) {
+  if (cleaned.length == 6) {
     buffer.write('ff');
   }
 
-  buffer.write(hex.replaceFirst('#', ''));
+  buffer.write(cleaned);
 
   return Color(int.parse(buffer.toString(), radix: 16));
 }

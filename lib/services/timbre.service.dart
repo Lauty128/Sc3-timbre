@@ -184,10 +184,17 @@ class TimbreService {
       'idusuario': idUsuario.toString(),
     });
 
-    final res = await http.get(uri);
-    final json = jsonDecode(res.body);
-
-    return (json['data'] != null);
+    try {
+      final res = await http.get(uri);
+      if (res.statusCode != 200) {
+        return false;
+      }
+      final json = jsonDecode(res.body);
+      return (json['data'] != null && json['data'] != false);
+    } catch (e) {
+      debugPrint('Error al eliminar seguimiento: $e');
+      return false;
+    }
   }
 
   static Future<bool> eliminarCuenta(int idUsuario) async {

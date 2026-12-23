@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'verify_code.screen.dart';
 import 'politica_privacidad.screen.dart';
 import '../config/constants.dart';
+import '../widgets/sc3_footer.widget.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -79,6 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -128,6 +130,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
+      bottomNavigationBar: const Sc3Footer(),
     );
   }
 }

@@ -7,6 +7,7 @@ import 'inicio.screen.dart';
 import '../config/constants.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import '../services/firebase_notification.service.dart';
+import '../widgets/sc3_footer.widget.dart';
 
 class VerifyCodeScreen extends StatefulWidget {
   final String idUser;
@@ -111,6 +112,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -147,6 +149,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
           ),
         ),
       ),
+      bottomNavigationBar: const Sc3Footer(),
     );
   }
 }
