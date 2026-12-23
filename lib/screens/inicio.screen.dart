@@ -34,7 +34,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Loading general
   bool loading = true;
 
@@ -43,6 +43,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Timer de actualización
   Timer? _trackingTimer;
+
+  /// Estado del ciclo de vida de la app (solo iniciar FGS en primer plano)
+  bool _isAppResumed = true;
+
+  /// Si el usuario detuvo manualmente el servicio de ubicación
+  bool _userPausedTracking = false;
 
   /// Seguimientos activos
   List<TimbreTracking> trackings = [];
@@ -54,19 +60,75 @@ class _HomeScreenState extends State<HomeScreen> {
   // Configuraciones
   final config = AppConfigService.config;
 
+  bool get _hasActiveEncounters => trackings.any(
+    (t) => t.aceptado == 1 && tiempoRelativo(t.fechaLlegada) == '',
+  );
+
   /// ==========================
   /// INIT
   /// ==========================
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _init();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _trackingTimer?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isAppResumed = (state == AppLifecycleState.resumed);
+    if (_isAppResumed && idUsuario != null && !loading) {
+      _loadTrackings();
+    }
+  }
+
+  /// Aviso claro al usuario antes de pedir permiso de ubicación por primera vez
+  Future<bool> _mostrarAvisoUbicacion() async {
+    final accepted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return AlertDialog(
+          title: const Row(
+            children: [
+              Icon(
+                Icons.my_location,
+                color: Color.fromRGBO(44, 45, 139, 1),
+              ),
+              SizedBox(width: 8),
+              Expanded(child: Text('Uso de ubicación')),
+            ],
+          ),
+          content: const Text(
+            'Timbre utiliza tu ubicación para calcular la distancia estimada con los contactos con los que inicies o aceptes un encuentro.\n\n'
+            'Mientras tengas un encuentro activo, se mostrará una notificación fija para seguir actualizando la distancia aunque bloquees el teléfono o cambies de aplicación.\n\n'
+            'Cuando el encuentro finaliza o tocás "Detener", dejamos de usar tu ubicación.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color.fromRGBO(44, 45, 139, 1),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Continuar'),
+            ),
+          ],
+        );
+      },
+    );
+    return accepted == true;
   }
 
   Future<void> _init() async {
@@ -81,6 +143,18 @@ class _HomeScreenState extends State<HomeScreen> {
       if (idUsuario == null) {
         setState(() => loading = false);
         return;
+      }
+
+      // Mostrar aviso previo si aún no se otorgó el permiso de ubicación
+      if (await LocationService.needsLocationDisclosure()) {
+        if (!mounted) return;
+        final aceptar = await _mostrarAvisoUbicacion();
+        if (!mounted) return;
+        if (!aceptar) {
+          setState(() => loading = false);
+          _mostrarErrorUbicacion();
+          return;
+        }
       }
 
       // Inicializar ubicación
@@ -114,6 +188,68 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// ==========================
+  /// FOREGROUND SERVICE DE UBICACIÓN
+  /// ==========================
+  Future<void> _syncForegroundTracking() async {
+    if (!_hasActiveEncounters) {
+      _userPausedTracking = false;
+      if (LocationService.isForegroundTrackingActive) {
+        await LocationService.stopForegroundTracking();
+      }
+      return;
+    }
+
+    if (_userPausedTracking) return;
+
+    if (!LocationService.isForegroundTrackingActive && _isAppResumed) {
+      await LocationService.startForegroundTracking(
+        frecuenciaSegundos: config.frecuenciaTimer,
+        onPositionUpdate: (_) => _onForegroundPositionSent(),
+      );
+    }
+  }
+
+  /// Ejecutado tras cada envío de ubicación desde el Foreground Service
+  /// (incluso con la pantalla bloqueada) para detener el servicio apenas
+  /// terminen los encuentros activos.
+  Future<void> _onForegroundPositionSent() async {
+    final uid = idUsuario;
+    if (uid == null) return;
+
+    try {
+      final latest = await TimbreService.obtenerSeguimientos(uid);
+      final stillActive = latest.any(
+        (t) => t.aceptado == 1 && tiempoRelativo(t.fechaLlegada) == '',
+      );
+
+      if (mounted) {
+        setState(() {
+          trackings = latest;
+        });
+      } else {
+        trackings = latest;
+      }
+
+      if (!stillActive) {
+        _userPausedTracking = false;
+        await LocationService.stopForegroundTracking();
+      }
+    } catch (e) {
+      debugPrint('Error sincronizando seguimientos en foreground service: $e');
+    }
+  }
+
+  Future<void> _detenerTrackingManual() async {
+    setState(() => _userPausedTracking = true);
+    await LocationService.stopForegroundTracking();
+  }
+
+  Future<void> _reanudarTrackingManual() async {
+    setState(() => _userPausedTracking = false);
+    await _syncForegroundTracking();
+  }
+
+  /// ==========================
   /// TIMER
   /// ==========================
   void _startTrackingTimer() {
@@ -127,8 +263,12 @@ class _HomeScreenState extends State<HomeScreen> {
       if (loading) return;
 
       try {
-        /// Actualizar ubicación
-        await TimbreService.actualizarDistancia();
+        /// Actualizar ubicación si el Foreground Service no está corriendo
+        if (!LocationService.isForegroundTrackingActive &&
+            !_userPausedTracking &&
+            _hasActiveEncounters) {
+          await TimbreService.actualizarDistancia();
+        }
 
         /// Recargar seguimientos
         await _loadTrackings();
@@ -175,6 +315,8 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
 
+    await _syncForegroundTracking();
+
     if (!mounted) return;
 
     setState(() => loading = false);
@@ -185,6 +327,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// ==========================
   Future<void> _logout() async {
     _trackingTimer?.cancel();
+    await LocationService.stopForegroundTracking();
 
     final prefs = await SharedPreferences.getInstance();
     final idUsuario = prefs.getInt('idusuario');
@@ -212,13 +355,31 @@ class _HomeScreenState extends State<HomeScreen> {
   /// RESPONDER SEGUIMIENTO
   /// ==========================
   Future<void> _resolverSeguimiento(int idSeguimiento, bool aceptado) async {
-    final ok = await TimbreService.responderSeguimiento(
+    if (loading) return;
+    setState(() => loading = true);
+
+    final result = await TimbreService.responderSeguimiento(
       idSeguimiento: idSeguimiento.toString(),
       aceptado: aceptado ? '1' : '0',
     );
 
-    if (ok) {
+    if (!mounted) return;
+
+    if (result.ok) {
+      if (aceptado) {
+        _userPausedTracking = false;
+      }
       await _loadTrackings(showLoading: true);
+    } else {
+      setState(() => loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.error ?? 'No se pudo actualizar el seguimiento.',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 
@@ -366,16 +527,113 @@ class _HomeScreenState extends State<HomeScreen> {
       /// ==========================
       body: SafeArea(
         top: false,
-        child: loading
-              ? const Center(child: CircularProgressIndicator())
-              : trackings.isEmpty
-              ? const Center(
-                child: Text(
-                  'No hay seguimientos activos',
-                  style: TextStyle(fontSize: 18),
-                ),
-              )
-              : GridView.builder(
+        child: Column(
+          children: [
+            ValueListenableBuilder<bool>(
+              valueListenable: LocationService.foregroundTrackingActive,
+              builder: (context, isTracking, _) {
+                if (isTracking) {
+                  return Container(
+                    width: double.infinity,
+                    color: const Color.fromRGBO(44, 45, 139, 0.08),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.my_location,
+                          size: 18,
+                          color: Color.fromRGBO(44, 45, 139, 1),
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Compartiendo ubicación (activo con pantalla bloqueada)',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: Color.fromRGBO(44, 45, 139, 1),
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _detenerTrackingManual,
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.red.shade700,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: const Text('Detener'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                if (_hasActiveEncounters && _userPausedTracking) {
+                  return Container(
+                    width: double.infinity,
+                    color: Colors.amber.shade50,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.location_off,
+                          size: 18,
+                          color: Colors.amber.shade900,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Ubicación en pausa para tus encuentros activos',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.amber.shade900,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _reanudarTrackingManual,
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color.fromRGBO(
+                              44,
+                              45,
+                              139,
+                              1,
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: const Text('Reanudar'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                return const SizedBox.shrink();
+              },
+            ),
+            Expanded(
+              child:
+                  loading
+                      ? const Center(child: CircularProgressIndicator())
+                      : trackings.isEmpty
+                      ? const Center(
+                        child: Text(
+                          'No hay seguimientos activos',
+                          style: TextStyle(fontSize: 18),
+                        ),
+                      )
+                      : GridView.builder(
                 padding: const EdgeInsets.all(12),
                 itemCount: trackings.length,
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -635,6 +893,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   return card;
                 },
               ),
+            ),
+          ],
+        ),
       ),
 
       /// ==========================
@@ -649,6 +910,7 @@ class _HomeScreenState extends State<HomeScreen> {
             MaterialPageRoute(builder: (_) => const ContactsScreen()),
           ).then((_) async {
             if (mounted) {
+              _userPausedTracking = false;
               await _init();
             }
           });

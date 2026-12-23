@@ -42,10 +42,13 @@ class PoliticaPrivacidadScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 15, height: 1.5),
               ),
               _sectionTitle('1. Información que recopilamos'),
-              _subTitle('A. Datos de ubicación (únicamente en primer plano)'),
+              _subTitle('A. Datos de ubicación (primer plano y encuentros activos)'),
               const Text(
-                'Para coordinar encuentros con los contactos que elijas y calcular distancias estimadas durante un encuentro activo, Timbre accede a la ubicación precisa de tu dispositivo únicamente mientras la aplicación está abierta y en uso en pantalla.\n\n'
-                'Importante: Timbre NO recopila, accede ni transmite tu ubicación en segundo plano (cuando la aplicación está cerrada o no está visible en pantalla).',
+                'Para coordinar encuentros con los contactos que elijas y calcular distancias estimadas en tiempo real, Timbre accede a la ubicación precisa de tu dispositivo con tu autorización expresa:\n\n'
+                '• Permiso mientras la app está en uso: solo solicitamos permiso de ubicación en primer plano.\n'
+                '• Servicio en primer plano durante encuentros activos: únicamente cuando iniciás o aceptás un encuentro activo, Timbre ejecuta un servicio en primer plano con una notificación fija visible en la barra de estado para seguir actualizando la distancia aunque minimices la app o bloquees la pantalla.\n'
+                '• Detención automática y control del usuario: el servicio se detiene automáticamente cuando el encuentro finaliza o se elimina, al cerrar sesión, o en cualquier momento si tocás "Detener" dentro de la app.\n\n'
+                'Importante: Timbre NO solicita ubicación en segundo plano permanente ni recopila tu ubicación cuando no hay un encuentro activo.',
                 style: TextStyle(fontSize: 15, height: 1.5),
               ),
               _subTitle('B. Lista de contactos'),
@@ -63,7 +66,7 @@ class PoliticaPrivacidadScreen extends StatelessWidget {
               const Text(
                 '• Crear, autenticar y administrar tu cuenta en Timbre.\n'
                 '• Identificar contactos registrados para coordinar encuentros.\n'
-                '• Calcular y mostrar la distancia estimada durante encuentros activos mientras la app está abierta.\n'
+                '• Calcular y mostrar la distancia estimada durante encuentros activos (incluyendo mediante servicio en primer plano con notificación visible mientras el encuentro está en curso).\n'
                 '• Enviar notificaciones push mediante Firebase Cloud Messaging (Google).\n'
                 '• Garantizar el correcto funcionamiento y la seguridad del servicio.',
                 style: TextStyle(fontSize: 15, height: 1.5),

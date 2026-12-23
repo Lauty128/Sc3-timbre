@@ -13,13 +13,27 @@ class NotificationService {
     // Inicializar
     await _notifications.initialize(settings);
 
+    // Pre-crear canal de ubicación activa con Importance.low para que la
+    // notificación fija del Foreground Service de geolocator sea visible en
+    // la barra de estado sin emitir sonido en cada actualización.
+    final androidPlugin =
+        _notifications
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
+
+    const foregroundLocationChannel = AndroidNotificationChannel(
+      'geolocator_channel_01',
+      'Ubicación de encuentros activos',
+      description:
+          'Mantiene activa la actualización de distancia mientras tenés un encuentro en curso.',
+      importance: Importance.low,
+    );
+    await androidPlugin?.createNotificationChannel(foregroundLocationChannel);
+
     //-------- DESPUÉS pedir permisos
     /// 🔹 ANDROID 13+
-    await _notifications
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.requestNotificationsPermission();
+    await androidPlugin?.requestNotificationsPermission();
 
     /// 🔹 IOS
     await _notifications

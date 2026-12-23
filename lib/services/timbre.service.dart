@@ -34,47 +34,60 @@ class TimbreService {
     return [];
   }
 
-  static Future<bool> actualizarDistancia() async {
+  static Future<bool> enviarUbicacion(double lat, double long) async {
     final prefs = await SharedPreferences.getInstance();
     final idUsuario = prefs.getInt('idusuario');
 
     if (idUsuario == null) return false;
 
+    final uri = Uri.https(_host, _path, {
+      'fn': 'timActualizarUbicacion',
+      'idusuario': idUsuario.toString(),
+      'lat': lat.toString(),
+      'long': long.toString(),
+    });
+
+    debugPrint(uri.toString());
+
+    try {
+      debugPrint('📍 LOCATION SENT: $lat, $long');
+      final res = await http.get(uri);
+      return res.statusCode == 200;
+    } catch (e) {
+      debugPrint('Error enviando ubicación: $e');
+      return false;
+    }
+  }
+
+  static Future<bool> actualizarDistancia() async {
     try {
       final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
       );
 
-      final uri = Uri.https(_host, _path, {
-        'fn': 'timActualizarUbicacion',
-        'idusuario': idUsuario.toString(),
-        'lat': position.latitude.toString(),
-        'long': position.longitude.toString(),
-      });
-
-      debugPrint(uri.toString());
-
-      try {
-        debugPrint(
-          '📍 BG LOCATION: ${position.latitude}, ${position.longitude}',
-        );
-        await http.get(uri);
-        return true;
-      } catch (_) {
-        return false;
-      }
+      return await enviarUbicacion(position.latitude, position.longitude);
     } catch (e) {
       debugPrint('Error obteniendo ubicación: $e');
       return false;
     }
   }
 
-  static Future<bool> responderSeguimiento({
+  static Future<({bool ok, String? error})> responderSeguimiento({
     required String idSeguimiento,
     required String aceptado,
   }) async {
-    if (LocationService.lat == null) {
-      return false;
+    if (LocationService.lat == null || LocationService.long == null) {
+      await LocationService.init();
+    }
+
+    if (LocationService.lat == null || LocationService.long == null) {
+      debugPrint('❌ responderSeguimiento: sin ubicación disponible');
+      return (
+        ok: false,
+        error: 'No se pudo obtener tu ubicación actual. Activá el GPS e intentá de nuevo.',
+      );
     }
 
     final uri = Uri.https(_host, _path, {
@@ -85,10 +98,47 @@ class TimbreService {
       'long': LocationService.long!.toString(),
     });
 
-    final res = await http.get(uri);
-    final json = jsonDecode(res.body);
+    debugPrint('📡 RESPONDER SEGUIMIENTO: $uri');
 
-    return (json['data'] != null);
+    try {
+      final res = await http.get(uri);
+      debugPrint(
+        '📩 RESPONDER SEGUIMIENTO [${res.statusCode}]: ${res.body}',
+      );
+
+      if (res.statusCode != 200) {
+        return (
+          ok: false,
+          error: 'Error del servidor (HTTP ${res.statusCode}).',
+        );
+      }
+
+      final json = jsonDecode(res.body);
+      final serverError = (json['error'] ?? '').toString().trim();
+      final serverMsg = (json['msg'] ?? json['message'] ?? '').toString().trim();
+
+      final bool isOk =
+          serverError.isEmpty &&
+          ((json['data'] != null && json['data'] != false) ||
+              json['success'] == true);
+
+      if (isOk) {
+        return (ok: true, error: null);
+      }
+
+      return (
+        ok: false,
+        error:
+            serverError.isNotEmpty
+                ? serverError
+                : (serverMsg.isNotEmpty
+                    ? serverMsg
+                    : 'El servidor no pudo actualizar el seguimiento.'),
+      );
+    } catch (e) {
+      debugPrint('❌ Error en responderSeguimiento: $e');
+      return (ok: false, error: 'Error de conexión al responder el seguimiento.');
+    }
   }
 
   static Future<bool> iniciarEncuentro(List<String> celulares) async {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/timbre.service.dart';
+import '../services/location.service.dart';
 import 'login.screen.dart';
 import 'politica_privacidad.screen.dart';
 
@@ -59,6 +60,9 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
       setState(() => loading = false);
 
       if (ok) {
+        // Detener cualquier servicio de ubicación activo
+        await LocationService.stopForegroundTracking();
+
         // Limpiar SharedPreferences locales
         final prefs = await SharedPreferences.getInstance();
         await prefs.remove('user_hash');

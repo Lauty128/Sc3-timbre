@@ -35,7 +35,7 @@ dependencies:
   flutter_contacts: ^1.1.7
   crypto: ^3.0.3
   flutter_local_notifications: ^17.0.0
-  geolocator: ^10.1.0
+  geolocator: ^14.0.0
   flutter_launcher_icons: ^0.13.1
   flutter_animate: ^4.5.0
   flutter_ringtone_player: ^4.0.0

@@ -25,10 +25,10 @@ android {
         applicationId = "com.sc3.timbre"
 
         minSdk = flutter.minSdkVersion
-        targetSdk = 35
+        targetSdk = 36
 
-        versionCode = 8
-        versionName = "26.12.r3"
+        versionCode = 9
+        versionName = "26.12.r4"
     }
 
     signingConfigs {

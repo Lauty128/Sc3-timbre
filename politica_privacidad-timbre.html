@@ -85,10 +85,15 @@
 
     <h2>1. Información que recopilamos</h2>
 
-    <h3>A. Datos de ubicación (únicamente en primer plano)</h3>
-    <p>Para coordinar encuentros con los contactos que elijas y calcular distancias estimadas durante un encuentro activo, <strong>Timbre</strong> accede a la ubicación precisa de tu dispositivo únicamente cuando la aplicación está abierta y en uso en pantalla.</p>
+    <h3>A. Datos de ubicación (primer plano y servicio activo durante encuentros)</h3>
+    <p>Para coordinar encuentros con los contactos que elijas y calcular distancias estimadas en tiempo real, <strong>Timbre</strong> accede a la ubicación precisa de tu dispositivo con tu autorización expresa:</p>
+    <ul>
+        <li><strong>Permiso mientras la app está en uso:</strong> <strong>Timbre</strong> solo solicita permiso de ubicación en primer plano.</li>
+        <li><strong>Servicio en primer plano durante encuentros activos:</strong> únicamente cuando iniciás o aceptás un encuentro activo, la aplicación ejecuta un servicio en primer plano (<em>Foreground Service</em>) con una <strong>notificación fija visible</strong> en la barra de estado, lo que permite seguir actualizando la distancia estimada aunque minimices la app o bloquees la pantalla.</li>
+        <li><strong>Detención automática y control del usuario:</strong> el acceso a la ubicación se detiene automáticamente cuando el encuentro finaliza o se elimina, al cerrar sesión, o en cualquier momento si tocás <strong>"Detener"</strong> dentro de la aplicación.</li>
+    </ul>
     <div class="highlight">
-        <strong>Importante:</strong> <strong>Timbre</strong> <strong>NO</strong> recopila, accede ni transmite tu ubicación en segundo plano (cuando la aplicación está cerrada o no está visible en pantalla).
+        <strong>Importante:</strong> <strong>Timbre</strong> <strong>NO</strong> solicita el permiso de ubicación en segundo plano permanente (<code>ACCESS_BACKGROUND_LOCATION</code>) ni recopila tu ubicación cuando no tenés un encuentro activo iniciado o aceptado por vos.
     </div>
 
     <h3>B. Lista de contactos</h3>
@@ -105,7 +110,7 @@
     <ul>
         <li>Crear, autenticar y administrar tu cuenta en <strong>Timbre</strong>.</li>
         <li>Identificar contactos registrados en la aplicación para coordinar encuentros.</li>
-        <li>Calcular y mostrar la distancia estimada entre participantes durante un encuentro activo mientras la app está abierta.</li>
+        <li>Calcular y mostrar la distancia estimada entre participantes durante un encuentro activo (incluyendo mediante notificación fija de servicio en primer plano mientras el encuentro está en curso).</li>
         <li>Enviar notificaciones push a través de Firebase Cloud Messaging (Google) relacionadas con encuentros.</li>
         <li>Garantizar el correcto funcionamiento y la seguridad del servicio.</li>
     </ul>
